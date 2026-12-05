@@ -79,14 +79,14 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 // ===================== TABELLE v0.2 (vedi gioco/04-tabelle.md) =====================
 const T={
   waveSpawnTime:40, wavePause:3, group:[1,3],
-  grow:{hp:.15,dmg:.07},
+  grow:{hp:.15,dmg:.04},
   thieves:{
-    base:{hp:3,speed:40,dmg:5,rate:1.0,coins:20,w:26,h:54,col:'#8a8f98'},
-    veloce:{hp:2,speed:75,dmg:4,rate:0.8,coins:16,w:22,h:48,col:'#6f8fb0'},
-    saltatore:{hp:3,speed:50,dmg:6,rate:1.0,coins:28,w:24,h:52,col:'#5f9e7a',jump:true},
-    scasso:{hp:4,speed:32,dmg:9,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
-    capo:{hp:10,speed:28,dmg:20,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c'},
-    boss:{hp:45,speed:20,dmg:40,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',knockMul:.3}
+    base:{hp:3,speed:40,dmg:3,rate:1.0,coins:20,w:26,h:54,col:'#8a8f98'},
+    veloce:{hp:2,speed:75,dmg:2.5,rate:0.8,coins:16,w:22,h:48,col:'#6f8fb0'},
+    saltatore:{hp:3,speed:50,dmg:4,rate:1.0,coins:28,w:24,h:52,col:'#5f9e7a',jump:true},
+    scasso:{hp:4,speed:32,dmg:6,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
+    capo:{hp:10,speed:28,dmg:12,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c'},
+    boss:{hp:45,speed:20,dmg:25,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',knockMul:.3}
   },
   special:{recharge:10,radius:95,dmg:3,knock:45,energy:8},
   knock:20, stun:0.5,
@@ -104,24 +104,24 @@ const T={
   elems:{
     finestre:{nome:'Finestre',lv:[
       {n:'PVC',f:'Base',r:40,red:0,c:0,d:'Buon isolamento e prezzo contenuto: il punto di partenza.'},
-      {n:'PVC Schüco',f:'Comfort',r:70,red:.06,c:150,d:'Profili Schüco in PVC: più robusti e isolanti.'},
-      {n:'Alluminio a taglio termico',f:'Premium',r:110,red:.12,c:350,d:'Telaio in alluminio, solido e durevole.'},
-      {n:'Alluminio Schüco',f:'Top',r:160,red:.18,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento. Protegge anche da gelo e caldo estremo.'}]},
+      {n:'PVC Schüco',f:'Comfort',r:110,red:.08,c:150,d:'Profili Schüco in PVC: più robusti e isolanti.'},
+      {n:'Alluminio a taglio termico',f:'Premium',r:170,red:.16,c:350,d:'Telaio in alluminio, solido e durevole.'},
+      {n:'Alluminio Schüco',f:'Top',r:240,red:.24,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento. Protegge anche da gelo e caldo estremo.'}]},
     porta:{nome:'Porta d\'ingresso',lv:[
       {n:'Standard',f:'Base',r:40,red:0,c:0,d:'La porta di partenza.'},
-      {n:'Blindata',f:'Premium',r:90,red:.10,c:200,d:'Serratura di sicurezza e struttura rinforzata.'},
-      {n:'Schüco ADS',f:'Top',r:150,red:.16,c:500,d:'Porta in alluminio Schüco: design e sicurezza.'}]},
+      {n:'Blindata',f:'Premium',r:135,red:.13,c:200,d:'Serratura di sicurezza e struttura rinforzata.'},
+      {n:'Schüco ADS',f:'Top',r:225,red:.21,c:500,d:'Porta in alluminio Schüco: design e sicurezza.'}]},
     tapparelle:{nome:'Tapparelle',lv:[
       {n:'Nessuna',f:'—',r:0,red:0,c:0,d:''},
-      {n:'Alluminio',f:'Comfort',r:30,red:.04,c:100,d:'Proteggono le finestre e oscurano.'},
-      {n:'Acciaio',f:'Top',r:60,red:.08,c:250,d:'Tapparelle in acciaio, più difficili da forzare.'}]},
+      {n:'Alluminio',f:'Comfort',r:45,red:.05,c:100,d:'Proteggono le finestre e oscurano.'},
+      {n:'Acciaio',f:'Top',r:90,red:.11,c:250,d:'Tapparelle in acciaio, più difficili da forzare.'}]},
     inferriate:{nome:'Inferriate',lv:[
       {n:'Nessuna',f:'—',r:0,red:0,c:0,d:''},
-      {n:'Fisse',f:'Comfort',r:60,red:.09,c:150,d:'Grate in ferro fisse: la prima vera barriera.'},
-      {n:'Apribili su misura',f:'Top',r:110,red:.18,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
+      {n:'Fisse',f:'Comfort',r:90,red:.12,c:150,d:'Grate in ferro fisse: la prima vera barriera.'},
+      {n:'Apribili su misura',f:'Top',r:165,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
-  gate:{lv:[{n:'Cancello base',hp:80,c:0},{n:'Ferro su misura',hp:160,c:200},{n:'Ferro rinforzato',hp:280,c:450}]},
-  repairCoinPer2:1, maxRed:.6,
+  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:240,c:200,red:.2},{n:'Ferro rinforzato',hp:420,c:450,red:.35}]},
+  repairCoinPer2:1, maxRed:.8,
   weather:{every:[4,6],
     inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%.'},
     estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi.'},
@@ -266,7 +266,7 @@ function fireSpecial(x,y){
   S.sp={x0:T1.x,y0:T1.y,x:T1.x,y:T1.y,tx:x,ty:GROUND-10,t:0,dur:.45+Math.abs(x-T1.x)/1600};S.spCool=T.special.recharge;
 }
 function hitHouse(d,gate){
-  if(gate){S.gateHp=Math.max(0,S.gateHp-d);if(S.gateHp===0)flash('Il cancello è crollato!');return}
+  if(gate){S.gateHp=Math.max(0,S.gateHp-d*(1-T.gate.lv[S.lvl.gate].red));if(S.gateHp===0)flash('Il cancello è crollato!');return}
   d*=1-red();
   if(S.res>0){S.res=Math.max(0,S.res-d);return}
   S.life=Math.max(0,S.life-d);
@@ -537,7 +537,7 @@ function renderShop(){
         ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;}));}
   }else if(tab==='cancello'){
     const l=S.lvl.gate,cur=T.gate.lv[l],nx=T.gate.lv[l+1];
-    g.appendChild(card('Cancello',l,2,`${cur.n} · vita ${cur.hp}`,nx&&`${nx.n} · vita ${nx.hp}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=T.gate.lv[S.lvl.gate].hp;}));
+    g.appendChild(card('Cancello',l,2,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=T.gate.lv[S.lvl.gate].hp;}));
     g.appendChild(card('Torretta sul cancello',S.lvl.t2,1,S.lvl.t2?'montata':'non montata',!S.lvl.t2&&'seconda torretta sul cancello, portata 420 px','Spara a chi si avvicina al cancello e a chi lo salta. Funziona solo finché il cancello è in piedi.',T.turret2.cost,()=>S.lvl.t2=1));
   }else if(tab==='torretta'){
     const a=S.lvl.dmg,r=S.lvl.rate,g2=S.lvl.range;
