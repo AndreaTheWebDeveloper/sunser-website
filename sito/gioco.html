@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Difendi la casa – prototipo | Sunser</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#111;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative}
+canvas{display:block;width:100%;height:100%;border-radius:10px}
+.topbtns{position:absolute;left:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:#7ab51d;color:#fff;border:none;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.btn.dark{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25)}
+.btn:disabled{opacity:.4;cursor:default}
+.proto{position:absolute;left:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.55)}
+/* negozio */
+#shop,#over,#intro{position:fixed;inset:0;background:rgba(15,15,15,.96);display:none;flex-direction:column;z-index:10}
+#shop.on,#over.on,#intro.on{display:flex}
+.shop-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:3px solid #7ab51d;gap:10px;flex-wrap:wrap}
+.shop-head h2{font-size:20px}
+.coins{font-weight:800;color:#ffd54a;font-size:18px}
+.tabs{display:flex;gap:6px;padding:10px 18px;flex-wrap:wrap}
+.tab{background:#2a2a2a;border:none;color:#ccc;padding:8px 14px;border-radius:999px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.on{background:#7ab51d;color:#fff}
+.grid{flex:1;overflow:auto;padding:6px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-content:start}
+.card{background:#1f1f1f;border:1px solid #333;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:15px}
+.card .lvl{font-size:12px;color:#9ed13f;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.card .now,.card .next{font-size:13px;color:#bbb;line-height:1.4}
+.card .next b{color:#fff}
+.card .desc{font-size:12px;color:#888;line-height:1.4}
+.card .btn{margin-top:auto;align-self:flex-start}
+.pips{display:flex;gap:4px}.pip{width:22px;height:6px;border-radius:3px;background:#444}.pip.f{background:#7ab51d}
+.center{margin:auto;text-align:center;max-width:520px;padding:24px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.center h1{font-size:26px}.center p{color:#bbb;line-height:1.5}
+#rot{display:none;position:fixed;inset:0;background:#111;z-index:20;align-items:center;justify-content:center;text-align:center;padding:30px;color:#ccc}
+@media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="c" width="1000" height="560"></canvas>
+  <div class="topbtns">
+    <button class="btn" id="bShop">🛒 Negozio</button>
+    <button class="btn dark" id="bPause">⏸ Pausa</button>
+    <button class="btn dark" id="bSpeed" title="solo per test">x1</button>
+    <button class="btn dark" id="bCheat" title="solo per test">+500</button>
+  </div>
+  <div class="proto">PROTOTIPO A BLOCCHI v0.1 – solo per test e calibrazione</div>
+</div></div>
+
+<div id="rot">Ruota il telefono in orizzontale per giocare.</div>
+
+<div id="intro" class="on"><div class="center">
+  <h1>Difendi la casa</h1>
+  <p>I ladri arrivano da destra. La torretta spara da sola al più vicino. Guadagna monete e migliora casa, torretta ed energia dal negozio: mentre compri il gioco è in pausa.</p>
+  <button class="btn" id="bStart">Inizia</button>
+</div></div>
+
+<div id="shop">
+  <div class="shop-head"><h2>Negozio</h2><span class="coins" id="sCoins"></span><button class="btn" id="bClose">▶ Torna al gioco</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="over"><div class="center">
+  <h1>La casa è caduta</h1>
+  <p id="oText"></p>
+  <button class="btn" id="bAgain">Gioca ancora</button>
+  <a class="btn dark" href="/#contatti" style="text-decoration:none">Vuoi una casa così? Prenota il sopralluogo</a>
+</div></div>
+
+<script>
+(()=>{
+// ===================== TABELLE (vedi gioco/04-tabelle.md) =====================
+const T={
+  waveSpawnTime:40, wavePause:3,
+  thieves:{
+    base:{hp:3,speed:40,dmg:5,rate:1.0,coins:10,w:26,h:54,col:'#8a8f98'},
+    veloce:{hp:2,speed:75,dmg:4,rate:0.8,coins:8,w:22,h:48,col:'#6f8fb0'},
+    scasso:{hp:4,speed:32,dmg:9,rate:1.0,coins:15,w:30,h:56,col:'#a0805a'},
+    capo:{hp:10,speed:28,dmg:20,rate:1.2,coins:60,w:40,h:70,col:'#7a4a8c'}
+  },
+  knock:20, stun:0.5, range:420, group:[1,3],
+  turret:{
+    dmg:[1,1.35,1.7,2.1], dmgCost:[0,120,300,600],
+    rate:[0.8,0.65,0.52,0.42], rateCost:[0,100,250,500],
+    bulletSpeed:700
+  },
+  solar:{bonus:[0,.15,.30,.45], cost:[0,150,300,550]},
+  battery:{keep:[0,.5,1], cost:[0,200,400]},
+  life:100,
+  elems:{
+    finestre:{nome:'Finestre',lv:[
+      {n:'PVC',f:'Base',r:40,red:0,c:0,d:'Buon isolamento e prezzo contenuto: il punto di partenza.'},
+      {n:'PVC Schüco',f:'Comfort',r:70,red:.08,c:150,d:'Profili Schüco in PVC: più robusti e isolanti.'},
+      {n:'Alluminio a taglio termico',f:'Premium',r:110,red:.15,c:350,d:'Telaio in alluminio, solido e durevole.'},
+      {n:'Alluminio Schüco',f:'Top',r:160,red:.22,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento.'}]},
+    porta:{nome:'Porta d\'ingresso',lv:[
+      {n:'Standard',f:'Base',r:40,red:0,c:0,d:'La porta di partenza.'},
+      {n:'Blindata',f:'Premium',r:90,red:.12,c:200,d:'Serratura di sicurezza e struttura rinforzata.'},
+      {n:'Schüco ADS',f:'Top',r:150,red:.20,c:500,d:'Porta in alluminio Schüco: design e sicurezza.'}]},
+    tapparelle:{nome:'Tapparelle',lv:[
+      {n:'Nessuna',f:'—',r:0,red:0,c:0,d:''},
+      {n:'Alluminio',f:'Comfort',r:30,red:.03,c:100,d:'Proteggono le finestre e oscurano.'},
+      {n:'Acciaio',f:'Top',r:60,red:.06,c:250,d:'Tapparelle in acciaio, più difficili da forzare.'}]},
+    inferriate:{nome:'Inferriate',lv:[
+      {n:'Nessuna',f:'—',r:0,red:0,c:0,d:''},
+      {n:'Fisse',f:'Comfort',r:40,red:.05,c:150,d:'Grate in ferro fisse.'},
+      {n:'Apribili su misura',f:'Top',r:80,red:.10,c:350,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
+  },
+  gate:{lv:[{n:'Cancello base',hp:80,c:0},{n:'Ferro su misura',hp:160,c:200},{n:'Ferro rinforzato',hp:280,c:450}]},
+  repairCoinPer2:1, maxRed:.6
+};
+// ===================== STATO =====================
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=290;
+let S;
+function newGame(){
+  S={coins:0,wave:0,t:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],
+     lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,solar:0,battery:0},
+     life:T.life,res:0,gateHp:0,cool:0,state:'play',pauseT:0,killed:0,speed:1,paused:false,msg:'',msgT:0};
+  S.res=maxRes();S.gateHp=T.gate.lv[0].hp;
+  nextWave();
+}
+function maxRes(){let r=0;for(const k in T.elems)r+=T.elems[k].lv[S.lvl[k]].r;return r}
+function red(){let r=0;for(const k in T.elems)r+=T.elems[k].lv[S.lvl[k]].red;return Math.min(r,T.maxRed)}
+function isNight(){return S.wave%2===0}
+function fireRate(){
+  let bonus=T.solar.bonus[S.lvl.solar];
+  if(isNight())bonus*=T.battery.keep[S.lvl.battery];
+  return T.turret.rate[S.lvl.rate]/(1+bonus);
+}
+function nextWave(){
+  S.wave++;const w=S.wave,n=6+2*(w-1),list=[];
+  for(let i=0;i<n;i++){
+    let t='base';const r=Math.random();
+    if(w>=6&&r<.25)t='scasso';else if(w>=3&&r<.55)t='veloce';
+    list.push(t);
+  }
+  if(w%5===0)list.push('capo');
+  S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';
+  flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`);
+}
+function spawn(type){
+  const b=T.thieves[type],m=1+.10*(S.wave-1);
+  S.thieves.push({type,x:W+20,hp:b.hp*m,max:b.hp*m,stun:0,atk:0,...b});
+}
+function flash(m){S.msg=m;S.msgT=2.2}
+// ===================== LOGICA =====================
+function update(dt){
+  if(S.msgT>0)S.msgT-=dt;
+  if(S.state==='pause'){S.pauseT-=dt;if(S.pauseT<=0)nextWave();}
+  else{
+    // arrivi
+    // arrivi a gruppetti di 1-3 ladri distribuiti nei 40 s
+    S.spawnT-=dt;
+    if(S.spawned<S.toSpawn.length&&S.spawnT<=0){
+      const g=T.group[0]+Math.floor(Math.random()*(T.group[1]-T.group[0]+1));
+      for(let i=0;i<g&&S.spawned<S.toSpawn.length;i++){spawn(S.toSpawn[S.spawned++]);S.thieves[S.thieves.length-1].x+=i*34;}
+      const left=S.toSpawn.length-S.spawned;S.spawnT=left?T.waveSpawnTime/Math.max(1,S.toSpawn.length/2):0;
+    }
+    if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
+      const bonus=20+5*S.wave;S.coins+=bonus;flash(`Ondata ${S.wave} superata! +${bonus} monete`);
+      S.state='pause';S.pauseT=T.wavePause;
+    }
+  }
+  cx.strokeStyle='rgba(255,255,255,.25)';cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(HOUSE_R+T.range,GROUND-160);cx.lineTo(HOUSE_R+T.range,GROUND);cx.stroke();cx.setLineDash([]);
+  // ladri
+  for(const t of S.thieves){
+    const stopX=S.gateHp>0?GATE_X+14:HOUSE_R;
+    if(t.stun>0){t.stun-=dt;continue}
+    if(t.x-t.w/2>stopX){t.x-=t.speed*dt;t.atk=0;}
+    else{
+      t.atk-=dt;
+      if(t.atk<=0){t.atk=t.rate;hitHouse(t.dmg);}
+    }
+  }
+  // torretta
+  S.cool-=dt;
+  if(S.cool<=0&&S.thieves.length){
+    let tg=S.thieves.reduce((a,b)=>b.x<a.x?b:a);
+    if(tg.x<HOUSE_R+T.range){
+      const ox=150,oy=150,tx=tg.x,ty=GROUND-tg.h*.6,d=Math.hypot(tx-ox,ty-oy);
+      S.bullets.push({x:ox,y:oy,vx:(tx-ox)/d*T.turret.bulletSpeed,vy:(ty-oy)/d*T.turret.bulletSpeed,tg,life:3});
+      S.cool=fireRate();
+    }
+  }
+  for(const b of S.bullets){
+    b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    const t=b.tg;
+    if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND-t.h-6&&b.y<GROUND){
+      b.life=0;t.hp-=T.turret.dmg[S.lvl.dmg];t.x=Math.min(W+20,t.x+T.knock);t.stun=T.stun;
+      S.fx.push({x:b.x,y:b.y,t:.25});
+      if(t.hp<=0.001){S.coins+=t.coins;S.killed++;S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.35,coin:t.coins});}
+    }
+    if(!S.thieves.includes(t)&&b.x>W)b.life=0;
+  }
+  S.bullets=S.bullets.filter(b=>b.life>0&&b.x<W+40&&b.y<H);
+  for(const f of S.fx)f.t-=dt;S.fx=S.fx.filter(f=>f.t>0);
+}
+function hitHouse(d){
+  if(S.gateHp>0){S.gateHp=Math.max(0,S.gateHp-d);if(S.gateHp===0)flash('Il cancello è crollato!');return}
+  d*=1-red();
+  if(S.res>0){S.res=Math.max(0,S.res-d);return}
+  S.life=Math.max(0,S.life-d);
+  if(S.life<=0)gameOver();
+}
+function gameOver(){
+  S.state='over';
+  document.getElementById('oText').textContent=`Sei arrivato all'ondata ${S.wave} e hai fermato ${S.killed} ladri.`;
+  document.getElementById('over').classList.add('on');
+}
+// ===================== DISEGNO (blocchi) =====================
+function bar(x,y,w,h,v,max,col,label){
+  cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(x-2,y-2,w+4,h+4);
+  cx.fillStyle='#333';cx.fillRect(x,y,w,h);
+  cx.fillStyle=col;cx.fillRect(x,y,w*Math.max(0,v)/max,h);
+  cx.fillStyle='#fff';cx.font='bold 12px system-ui';cx.textAlign='left';
+  cx.fillText(`${label} ${Math.ceil(v)}/${Math.round(max)}`,x+6,y+h-4);
+}
+function draw(){
+  const night=isNight();
+  cx.fillStyle=night?'#1b2540':'#8fc6ee';cx.fillRect(0,0,W,H);
+  cx.fillStyle=night?'#22301f':'#5d9a3a';cx.fillRect(0,GROUND,W,H-GROUND);
+  cx.fillStyle='#555';cx.fillRect(GATE_X+30,GROUND,W,12);
+  // casa
+  cx.fillStyle='#d8d2c4';cx.fillRect(40,230,210,GROUND-230);
+  cx.fillStyle='#7a3b2e';cx.beginPath();cx.moveTo(25,230);cx.lineTo(145,165);cx.lineTo(265,230);cx.fill();
+  const fl=S.lvl.finestre,fc=['#f2f2f2','#d9e6f2','#b7bec6','#3a3f44'][fl];
+  for(const [x,y] of [[70,260],[170,260],[70,360]]){cx.fillStyle=fc;cx.fillRect(x,y,50,55);cx.fillStyle='#9fd0ff';cx.fillRect(x+6,y+6,38,43);
+    if(S.lvl.tapparelle){cx.fillStyle=S.lvl.tapparelle===2?'#6b7076':'#a9aeb3';cx.fillRect(x,y,50,16);}
+    if(S.lvl.inferriate){cx.strokeStyle=S.lvl.inferriate===2?'#1c1c1c':'#444';cx.lineWidth=3;for(let i=1;i<4;i++){cx.beginPath();cx.moveTo(x+i*12.5,y);cx.lineTo(x+i*12.5,y+55);cx.stroke();}}
+    if(fl===3){cx.fillStyle='#7ab51d';cx.fillRect(x,y+52,50,3);}
+  }
+  cx.fillStyle=['#8b5a2b','#4a4f55','#2b2f33'][S.lvl.porta];cx.fillRect(175,360,45,GROUND-360);
+  // torretta + pannelli
+  cx.fillStyle='#444';cx.fillRect(130,135,40,30);cx.fillStyle='#222';cx.fillRect(150,143,40,10);
+  for(let i=0;i<S.lvl.solar;i++){cx.fillStyle='#1f3b73';cx.save();cx.translate(48+i*30,212-i*16);cx.rotate(-.5);cx.fillRect(0,0,28,10);cx.restore();}
+  if(S.lvl.battery){cx.fillStyle='#7ab51d';cx.fillRect(225,GROUND-30,18,30);}
+  // cancello
+  if(S.gateHp>0){cx.fillStyle=['#7d7d7d','#2b2b2b','#111'][S.lvl.gate];cx.fillRect(GATE_X,GROUND-90,14,90);
+    bar(GATE_X-30,GROUND-112,74,10,S.gateHp,T.gate.lv[S.lvl.gate].hp,'#c8a24a','');}
+  else{cx.fillStyle='#555';cx.fillRect(GATE_X-30,GROUND-8,74,8);}
+  // ladri
+  for(const t of S.thieves){
+    cx.fillStyle=t.stun>0?'#fff':t.col;cx.fillRect(t.x-t.w/2,GROUND-t.h,t.w,t.h);
+    cx.fillStyle='#222';cx.fillRect(t.x-t.w/2,GROUND-t.h,t.w,8);
+    cx.fillStyle='#e53935';cx.fillRect(t.x-t.w/2,GROUND-t.h-8,t.w*t.hp/t.max,4);
+  }
+  // proiettili in fiamme (prototipo)
+  for(const b of S.bullets){cx.fillStyle='#ff9800';cx.beginPath();cx.arc(b.x,b.y,5+S.lvl.dmg,0,7);cx.fill();cx.fillStyle='#ffeb3b';cx.beginPath();cx.arc(b.x,b.y,2.5,0,7);cx.fill();}
+  for(const f of S.fx){cx.globalAlpha=Math.min(1,f.t*4);
+    if(f.coin){cx.fillStyle='#ffd54a';cx.font='bold 16px system-ui';cx.textAlign='center';cx.fillText('+'+f.coin,f.x,f.y-(.35-f.t)*80);}
+    else{cx.fillStyle='#ffb300';cx.beginPath();cx.arc(f.x,f.y,10,0,7);cx.fill();}
+    cx.globalAlpha=1;}
+  // HUD alto a destra: vita e resistenza
+  bar(W-270,14,256,18,S.life,T.life,'#e53935','VITA');
+  bar(W-270,40,256,18,S.res,maxRes(),'#42a5f5','RESISTENZA');
+  cx.fillStyle='#fff';cx.font='bold 14px system-ui';cx.textAlign='right';
+  cx.fillText(`🪙 ${S.coins}   Ondata ${S.wave} ${isNight()?'🌙':'☀️'}   Riduzione danni ${Math.round(red()*100)}%`,W-14,80);
+  if(S.msgT>0){cx.globalAlpha=Math.min(1,S.msgT);cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(W/2-220,110,440,44);
+    cx.fillStyle='#fff';cx.font='bold 20px system-ui';cx.textAlign='center';cx.fillText(S.msg,W/2,139);cx.globalAlpha=1;}
+  if(S.paused&&S.state!=='over'){cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';cx.font='bold 34px system-ui';cx.textAlign='center';cx.fillText('Pausa',W/2,H/2);}
+}
+// ===================== LOOP =====================
+let last=0,shopOpen=false,started=false;
+function loop(ts){
+  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(started&&!shopOpen&&!S.paused&&S.state!=='over'){for(let i=0;i<S.speed;i++)update(dt);}
+  if(S)draw();
+  requestAnimationFrame(loop);
+}
+// ===================== NEGOZIO =====================
+let tab='casa';
+const TABS={casa:'Casa',cancello:'Cancello',torretta:'Torretta',energia:'Energia',riparazioni:'Riparazioni'};
+function card(title,lvl,max,now,next,desc,cost,onBuy){
+  const d=document.createElement('div');d.className='card';
+  const pips='<div class="pips">'+Array.from({length:max+1},(_,i)=>`<span class="pip ${i<=lvl?'f':''}"></span>`).join('')+'</div>';
+  d.innerHTML=`<span class="lvl">${title}</span>${pips}<div class="now">Ora: ${now}</div>${next?`<div class="next">Prossimo: <b>${next}</b></div>`:'<div class="next"><b>Livello massimo</b></div>'}<div class="desc">${desc||''}</div>`;
+  if(next){const b=document.createElement('button');b.className='btn';b.textContent=`Compra · 🪙 ${cost}`;b.disabled=S.coins<cost;b.onclick=()=>{S.coins-=cost;onBuy();renderShop();};d.appendChild(b);}
+  return d;
+}
+function renderShop(){
+  document.getElementById('sCoins').textContent='🪙 '+S.coins;
+  const tabs=document.getElementById('tabs');tabs.innerHTML='';
+  for(const k in TABS){const b=document.createElement('button');b.className='tab'+(k===tab?' on':'');b.textContent=TABS[k];b.onclick=()=>{tab=k;renderShop()};tabs.appendChild(b);}
+  const g=document.getElementById('grid');g.innerHTML='';
+  if(tab==='casa'){
+    for(const k in T.elems){const e=T.elems[k],l=S.lvl[k],cur=e.lv[l],nx=e.lv[l+1];
+      g.appendChild(card(e.nome,l,e.lv.length-1,`${cur.n} (${cur.f}) · resistenza ${cur.r}, riduzione ${Math.round(cur.red*100)}%`,
+        nx&&`${nx.n} (${nx.f}) · resistenza ${nx.r}, riduzione ${Math.round(nx.red*100)}%`,(nx||cur).d,nx&&nx.c,
+        ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;}));}
+  }else if(tab==='cancello'){
+    const l=S.lvl.gate,cur=T.gate.lv[l],nx=T.gate.lv[l+1];
+    g.appendChild(card('Cancello',l,2,`${cur.n} · vita ${cur.hp}`,nx&&`${nx.n} · vita ${nx.hp}`,'Prima difesa: finché regge, i ladri non arrivano alla casa.',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=T.gate.lv[S.lvl.gate].hp;}));
+  }else if(tab==='torretta'){
+    const a=S.lvl.dmg,r=S.lvl.rate;
+    g.appendChild(card('Potenza colpi',a,3,`danno ×${T.turret.dmg[a]}`,a<3&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
+    g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
+  }else if(tab==='energia'){
+    const s=S.lvl.solar,b=S.lvl.battery;
+    g.appendChild(card('Pannelli solari',s,3,`+${T.solar.bonus[s]*100}% cadenza di giorno`,s<3&&`+${Math.round(T.solar.bonus[s+1]*100)}% cadenza di giorno`,'Più energia dal sole, più colpi.',T.solar.cost[s+1],()=>S.lvl.solar++));
+    g.appendChild(card('Batteria di accumulo',b,2,`di notte mantiene ${T.battery.keep[b]*100}% del bonus solare`,b<2&&`di notte mantiene ${T.battery.keep[b+1]*100}% del bonus solare`,'L\'energia accumulata di giorno serve di notte.',T.battery.cost[b+1],()=>S.lvl.battery++));
+  }else{
+    const missR=Math.ceil(maxRes()-S.res),costR=Math.ceil(missR/2)*T.repairCoinPer2;
+    const gmax=T.gate.lv[S.lvl.gate].hp,missG=Math.ceil(gmax-S.gateHp),costG=Math.ceil(missG/2)*T.repairCoinPer2;
+    const mk=(t,now,miss,cost,fn)=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<span class="lvl">${t}</span><div class="now">${now}</div>`;
+      const b=document.createElement('button');b.className='btn';b.textContent=miss>0?`Ripara · 🪙 ${cost}`:'Integro';b.disabled=miss<=0||S.coins<cost;b.onclick=()=>{S.coins-=cost;fn();renderShop()};d.appendChild(b);return d;};
+    g.appendChild(mk('Ripara resistenza casa',`${Math.floor(S.res)} / ${maxRes()}`,missR,costR,()=>S.res=maxRes()));
+    g.appendChild(mk('Ripara cancello',`${Math.floor(S.gateHp)} / ${gmax}`,missG,costG,()=>S.gateHp=gmax));
+  }
+}
+function openShop(){if(!started||S.state==='over')return;shopOpen=true;renderShop();document.getElementById('shop').classList.add('on');}
+function closeShop(){shopOpen=false;document.getElementById('shop').classList.remove('on');}
+// ===================== UI =====================
+function fit(){const st=document.getElementById('stage'),s=Math.min(innerWidth/W,innerHeight/H);st.style.width=W*s+'px';st.style.height=H*s+'px';}
+addEventListener('resize',fit);fit();
+document.getElementById('bShop').onclick=openShop;
+document.getElementById('bClose').onclick=closeShop;
+document.getElementById('bPause').onclick=()=>{if(S){S.paused=!S.paused;document.getElementById('bPause').textContent=S.paused?'▶ Riprendi':'⏸ Pausa';}};
+document.getElementById('bSpeed').onclick=e=>{if(!S)return;S.speed=S.speed===1?2:S.speed===2?4:1;e.target.textContent='x'+S.speed;};
+document.getElementById('bCheat').onclick=()=>{if(S)S.coins+=500;};
+document.getElementById('bStart').onclick=()=>{newGame();started=true;document.getElementById('intro').classList.remove('on');};
+document.getElementById('bAgain').onclick=()=>{newGame();document.getElementById('over').classList.remove('on');document.getElementById('bSpeed').textContent='x1';};
+addEventListener('keydown',e=>{if(e.key==='n'||e.key==='N')shopOpen?closeShop():openShop();if(e.key===' '){e.preventDefault();document.getElementById('bPause').click();}});
+window.__S=()=>S;newGame();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
