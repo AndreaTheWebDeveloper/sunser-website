@@ -17,10 +17,10 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 .btn:disabled{opacity:.4;cursor:default}
 .proto{position:absolute;left:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.55)}
 /* negozio */
-#shop,#over,#intro,#notice{position:fixed;inset:0;background:rgba(15,15,15,.96);display:none;flex-direction:column;z-index:10}
-#shop.on,#over.on,#intro.on,#notice.on{display:flex}
-#over,#intro,#notice{overflow-y:auto;-webkit-overflow-scrolling:touch;height:100dvh}
-#intro .center,#over .center,#notice .center{margin:auto}
+#shop,#over,#intro,#notice,#win{position:fixed;inset:0;background:rgba(15,15,15,.96);display:none;flex-direction:column;z-index:10}
+#shop.on,#over.on,#intro.on,#notice.on,#win.on{display:flex}
+#over,#intro,#notice,#win{overflow-y:auto;-webkit-overflow-scrolling:touch;height:100dvh}
+#intro .center,#over .center,#notice .center,#win .center{margin:auto}
 #intro .btn,#over .btn{position:sticky;bottom:10px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
 @media (max-height:520px){
   .center{padding:10px 18px;gap:8px}
@@ -81,6 +81,14 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
   <h1>⛈️ Allerta maltempo</h1>
   <p style="color:#eee;font-size:17px">In città c'è maltempo e potrebbe saltare la corrente.<br/>Se succede e non hai il fotovoltaico, la torretta resterà senza energia per qualche secondo. Con i pannelli solari continua a funzionare.</p>
   <p id="nCount" style="font-size:14px;color:#9ed13f"></p>
+</div></div>
+
+<div id="win"><div class="center">
+  <h1>🏆 Hai vinto!</h1>
+  <p style="color:#eee;font-size:17px">Hai resistito a 20 ondate e hai fermato IL FORTISSIMO. La tua casa è una fortezza!</p>
+  <p id="wText" style="font-size:14px;color:#9ed13f"></p>
+  <a class="btn" href="/#contatti" style="text-decoration:none">Vuoi rinnovare casa? Richiedi un preventivo gratis</a>
+  <button class="btn dark" id="bContinue">Continua a giocare</button>
 </div></div>
 
 <div id="over"><div class="center">
@@ -236,7 +244,8 @@ function update(dt){
       S.spawnT=T.waveSpawnTime/Math.max(1,S.toSpawn.length/2);
     }
     if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
-      const bonus=20+5*S.wave;S.coins+=bonus;flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,7);
+      const bonus=20+5*S.wave;S.coins+=bonus;
+      if(S.wave===20&&!S.won){S.won=true;S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,7);
       S.state='pause';S.pauseT=T.wavePause;
     }
   }
@@ -553,7 +562,8 @@ let last=0,shopOpen=false,started=false;
 function loop(ts){
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   const nEl=document.getElementById('notice');
-  if(started&&S.notice>0&&!shopOpen&&!S.paused){S.notice-=dt;nEl.classList.add('on');document.getElementById('nCount').textContent=`Il gioco riprende tra ${Math.ceil(S.notice)} secondi`;if(S.notice<=0)nEl.classList.remove('on');}
+  if(S&&S.winOpen){}
+  else if(started&&S.notice>0&&!shopOpen&&!S.paused){S.notice-=dt;nEl.classList.add('on');document.getElementById('nCount').textContent=`Il gioco riprende tra ${Math.ceil(S.notice)} secondi`;if(S.notice<=0)nEl.classList.remove('on');}
   else if(nEl.classList.contains('on')&&!(S.notice>0))nEl.classList.remove('on');
   else if(started&&!shopOpen&&!S.paused&&S.state!=='over'){for(let i=0;i<S.speed;i++)update(dt);}
   if(S)draw();
@@ -614,6 +624,7 @@ function fit(){const st=document.getElementById('stage'),s=Math.min(innerWidth/W
 addEventListener('resize',fit);fit();
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();fireSpecial((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);});
 document.getElementById('bShop').onclick=openShop;
+document.getElementById('bContinue').onclick=()=>{S.winOpen=false;document.getElementById('win').classList.remove('on');};
 document.getElementById('bClose').onclick=closeShop;
 document.getElementById('bPause').onclick=()=>{if(S){S.paused=!S.paused;document.getElementById('bPause').textContent=S.paused?'▶ Riprendi':'⏸ Pausa';}};
 document.getElementById('bSpeed').onclick=e=>{if(!S)return;S.speed=S.speed===1?2:S.speed===2?4:1;e.target.textContent='⏩ x'+S.speed;};
