@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="robots" content="noindex, nofollow"/>
-<title>Difendi la casa – prototipo | Sunser</title>
+<title>Difendi la casa – il gioco di Sunser</title>
+<meta name="description" content="Difendi la casa dai ladri con infissi, inferriate, pannelli solari e una torretta: il gioco gratuito di Sunser, infissi e serramenti a Roma."/>
+<link rel="canonical" href="https://sunser.it/gioco"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;height:100dvh;background:#111;color:#fff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -57,9 +59,8 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
     <button class="btn" id="bShop">🛒 Negozio</button>
     <button class="btn dark" id="bPause">⏸ Pausa</button>
     <button class="btn dark" id="bSpeed" title="Velocità di gioco">⏩ x1</button>
-    <button class="btn dark" id="bCheat" title="solo per test">+500 (test)</button>
+    <a class="btn dark" href="/" style="text-decoration:none">← sunser.it</a>
   </div>
-  <div class="proto">PROTOTIPO v0.8 – solo per test e calibrazione</div>
 </div></div>
 
 <div id="rot">Ruota il telefono in orizzontale per giocare.</div>
@@ -160,6 +161,7 @@ const T={
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},T2={x:GATE_X+7,y:GROUND-118};
 let S;
+function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
 function newGame(){
   S={coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
      lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0},
@@ -245,7 +247,8 @@ function update(dt){
     }
     if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
       const bonus=20+5*S.wave;S.coins+=bonus;
-      if(S.wave===20&&!S.won){S.won=true;S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,7);
+      if(S.wave%5===0)ev('ondata-superata',S.wave);
+      if(S.wave===20&&!S.won){S.won=true;ev('vittoria',20);S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,7);
       S.state='pause';S.pauseT=T.wavePause;
     }
   }
@@ -317,7 +320,7 @@ function hitHouse(d,gate){
   if(S.life<=0)gameOver();
 }
 function gameOver(){
-  S.state='over';
+  S.state='over';ev('fine-partita',S.wave);
   document.getElementById('oText').textContent=`Sei arrivato all'ondata ${S.wave} e hai fermato ${S.killed} ladri.`;
   document.getElementById('over').classList.add('on');
 }
@@ -624,15 +627,15 @@ function fit(){const st=document.getElementById('stage'),s=Math.min(innerWidth/W
 addEventListener('resize',fit);fit();
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();fireSpecial((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);});
 document.getElementById('bShop').onclick=openShop;
+document.querySelectorAll('a[href="/#contatti"]').forEach(a=>a.addEventListener('click',()=>ev('clic-preventivo',S?S.wave:0)));
 document.getElementById('bContinue').onclick=()=>{S.winOpen=false;document.getElementById('win').classList.remove('on');};
 document.getElementById('bClose').onclick=closeShop;
 document.getElementById('bPause').onclick=()=>{if(S){S.paused=!S.paused;document.getElementById('bPause').textContent=S.paused?'▶ Riprendi':'⏸ Pausa';}};
 document.getElementById('bSpeed').onclick=e=>{if(!S)return;S.speed=S.speed===1?2:S.speed===2?4:1;e.target.textContent='⏩ x'+S.speed;};
-document.getElementById('bCheat').onclick=()=>{if(S)S.coins+=500;};
-document.getElementById('bStart').onclick=()=>{newGame();started=true;document.getElementById('intro').classList.remove('on');};
-document.getElementById('bAgain').onclick=()=>{newGame();document.getElementById('over').classList.remove('on');};
+document.getElementById('bStart').onclick=()=>{ev('partita-iniziata',1);newGame();started=true;document.getElementById('intro').classList.remove('on');};
+document.getElementById('bAgain').onclick=()=>{ev('partita-iniziata',1);newGame();document.getElementById('over').classList.remove('on');};
 addEventListener('keydown',e=>{if(e.key==='n'||e.key==='N')shopOpen?closeShop():openShop();if(e.key===' '){e.preventDefault();document.getElementById('bPause').click();}});
-window.__S=()=>S;window.__T=T;newGame();requestAnimationFrame(loop);
+newGame();requestAnimationFrame(loop);
 })();
 </script>
 </body>

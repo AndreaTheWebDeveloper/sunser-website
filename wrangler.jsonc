@@ -1,13 +1,19 @@
-// Configurazione del sito sunser.it su Cloudflare Workers (solo file statici).
-// Ogni modifica salvata sul ramo main viene pubblicata automaticamente.
+// Configurazione del sito sunser.it su Cloudflare Workers.
+// I file del sito sono statici (cartella sito/). Il piccolo script src/worker.js
+// gestisce solo /api/evento (statistiche anonime del gioco); tutto il resto è servito
+// direttamente come file statico. Ogni modifica salvata sul ramo main viene pubblicata automaticamente.
 {
   "name": "sunser-website",
+  "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "./sito",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*"]
   },
+  "observability": { "enabled": true },
   "routes": [
     { "pattern": "sunser.it", "custom_domain": true },
     { "pattern": "www.sunser.it", "custom_domain": true }
