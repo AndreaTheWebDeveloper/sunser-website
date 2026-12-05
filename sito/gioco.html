@@ -86,7 +86,9 @@ const T={
     saltatore:{hp:3,speed:50,dmg:4,rate:1.0,coins:28,w:24,h:52,col:'#5f9e7a',jump:true},
     scasso:{hp:4,speed:32,dmg:6,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
     capo:{hp:10,speed:28,dmg:12,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
-    boss:{hp:45,speed:20,dmg:25,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true}
+    boss:{hp:45,speed:20,dmg:25,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
+    fortissimo:{hp:220,speed:16,dmg:60,rate:1.5,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
+    tostissimo:{hp:600,speed:13,dmg:110,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
   },
   special:{recharge:10,radius:95,dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
@@ -121,10 +123,10 @@ const T={
       {n:'Apribili su misura',f:'Top',r:165,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
   gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:800,c:450,red:.35}],t2hp:700,t2red:.15},
-  repair:{res:1,life:2,gate:1,perLvl:.15,gatePerLvl:.4}, lifePerLvl:25, maxRed:.8,
+  repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4}, lifePerLvl:25, maxRed:.8,
   weather:{every:[4,6],
-    inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%.'},
-    estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi.'},
+    inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%. Energia a costo doppio.'},
+    estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi. Energia a costo doppio.'},
     overheatEvery:8, overheatStop:3}
 };
 // ===================== STATO =====================
@@ -158,7 +160,7 @@ function interval(){
   if(S.weather==='inverno')iv/=(1-.5*wf());
   return iv;
 }
-function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*E.windows[S.lvl.finestre]*(S.weather==='inverno'?1+E.winter*wf():1);}
+function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*E.windows[S.lvl.finestre]*(S.weather?2:1);}
 function specialCost(){return Math.ceil(shotCost()*T.special.energy[S.lvl.sp]*(1-solarCover()));}
 function solarCover(){let c=T.solar.cover[S.lvl.solar];if(isNight())c*=T.battery.keep[S.lvl.battery];return c;}
 function payShot(extra){
@@ -168,7 +170,7 @@ function payShot(extra){
   S.noPower=false;return true;
 }
 function nextWave(){
-  S.wave++;const w=S.wave,n=6+2*(w-1),list=[];
+  S.wave++;const w=S.wave,n=8+3*(w-1),list=[];
   // meteo
   S.weather=null;
   if(w===S.nextWeather){S.weather=Math.random()<.5?'inverno':'estate';S.nextWeather=w+rnd(T.weather.every[0],T.weather.every[1]);}
@@ -178,10 +180,10 @@ function nextWave(){
     list.push(t);
   }
   if(w%5===0)for(let i=0;i<Math.ceil(w/10);i++)list.push('capo');
-  if(w%10===0)list.push('boss');
+  if(w===20)list.push('fortissimo');else if(w===30)list.push('tostissimo');else if(w%10===0)list.push('boss');
   S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;
   if(S.res>maxRes())S.res=maxRes();
-  if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`);
+  if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`);
 }
 function spawn(type,off){
   const b=T.thieves[type],m=1+T.grow.hp*(S.wave-1),dm=1+T.grow.dmg*(S.wave-1);
@@ -414,7 +416,9 @@ const TH={
   saltatore:{shirt:'#3f8a5a',hat:'#2c5e3e',pants:'#2b2b2b',hood:true},
   scasso:{shirt:'#8a6a44',hat:'#1d1d1d',pants:'#3b3226',bar:true},
   capo:{shirt:'#5e3a75',hat:'#1a1a1a',pants:'#1f1f1f',tophat:true,glasses:true},
-  boss:{shirt:'#2a1f35',hat:'#0e0e0e',pants:'#141414',tophat:true,glasses:true,big:true}
+  boss:{shirt:'#2a1f35',hat:'#0e0e0e',pants:'#141414',tophat:true,glasses:true,big:'BOSS'},
+  fortissimo:{shirt:'#8b1a1a',hat:'#0e0e0e',pants:'#1a1a1a',tophat:true,glasses:true,big:'IL FORTISSIMO'},
+  tostissimo:{shirt:'#111',hat:'#d4af37',pants:'#000',tophat:true,glasses:true,big:'IL TOSTISSIMO'}
 };
 function thief(t){
   const k=TH[t.type],h=t.h,w=t.w,fx=t.x,fy=GROUND+t.y,s=h/54;
@@ -448,12 +452,12 @@ function thief(t){
   else if(k.cap){cx.beginPath();cx.arc(0,-52*s,8.5*s,Math.PI,0);cx.fill();cx.fillRect(-14*s,-53*s,8*s,3*s);}
   else if(k.hood){cx.beginPath();cx.arc(0,-47*s,11*s,Math.PI*1.05,Math.PI*-.05);cx.fill();}
   else{cx.beginPath();cx.arc(0,-51*s,8.5*s,Math.PI,0);cx.fill();cx.fillRect(-9*s,-52*s,18*s,3*s);}
-  if(k.big){cx.fillStyle='#d4af37';cx.font=`bold ${10*s}px system-ui`;cx.textAlign='center';cx.fillText('BOSS',0,-74*s);}
+  if(k.big){cx.fillStyle='#d4af37';cx.font=`800 ${Math.min(14,9*s)}px system-ui`;cx.textAlign='center';cx.fillText(k.big,0,-74*s);}
   cx.restore();
   // barra vita a larghezza fissa
   const top=fy-h-(k.tophat?16*s:6);
   cx.fillStyle='rgba(0,0,0,.55)';rr(fx-17,top-9,34,6,3);cx.fill();
-  cx.fillStyle=t.type==='boss'?'#d4af37':'#e53935';rr(fx-16,top-8,Math.max(2,32*t.hp/t.max),4,2);cx.fill();
+  cx.fillStyle=TH[t.type].big?'#d4af37':'#e53935';rr(fx-16,top-8,Math.max(2,32*t.hp/t.max),4,2);cx.fill();
 }
 function bullets(){
   const sol=S.lvl.solar*(isNight()?T.battery.keep[S.lvl.battery]:1);
