@@ -57,7 +57,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 <div id="intro" class="on"><div class="center">
   <h1>Difendi la casa</h1>
   <p style="color:#eee;font-size:17px">Le finestre contano più di quanto si pensi: ci proteggono dal freddo, dal caldo e dai malintenzionati, e fanno la differenza in bolletta.<br/>Con questo gioco ti mostriamo, in modo divertente, come i prodotti Sunser difendono la tua casa e ti aiutano a risparmiare.</p>
-  <p style="font-size:13px;color:#999">Come si gioca: i ladri arrivano da destra e la torretta spara da sola. Ogni colpo consuma energia, che paghi in bolletta con le monete: pannelli solari e batteria la fanno risparmiare. Tocca la strada per il 🔥 colpo speciale. Nel negozio migliori casa, torretta ed energia; mentre compri, il gioco è in pausa.</p>
+  <p style="font-size:13px;color:#999">Come si gioca: i ladri arrivano da destra e la torretta spara da sola. Ogni colpo consuma energia, che paghi in bolletta con le monete: pannelli solari e batteria la fanno risparmiare. Tocca la strada per il 🔥 colpo speciale (ogni 10 secondi, consuma energia). Nel negozio migliori casa, torretta ed energia; mentre compri, il gioco è in pausa.</p>
   <button class="btn" id="bStart">Inizia</button>
 </div></div>
 
@@ -88,7 +88,7 @@ const T={
     capo:{hp:10,speed:28,dmg:20,rate:1.2,coins:60,w:40,h:70,col:'#7a4a8c'},
     boss:{hp:45,speed:20,dmg:40,rate:1.4,coins:250,w:60,h:100,col:'#3b2a4a',knockMul:.3}
   },
-  special:{recharge:15,radius:95,dmg:3,knock:45},
+  special:{recharge:10,radius:95,dmg:3,knock:45,energy:8},
   knock:20, stun:0.5,
   turret:{
     dmg:[1,1.35,1.7,2.1], dmgCost:[0,120,300,600],
@@ -98,7 +98,7 @@ const T={
   },
   turret2:{cost:3000,range:420},
   solar:{bonus:[0,.15,.30,.45], cover:[0,.35,.65,.9], cost:[0,150,300,550]},
-  energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3},
+  energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3, windows:[1,.9,.8,.7]},
   battery:{keep:[0,.5,1], cost:[0,200,400]},
   life:100,
   elems:{
@@ -154,7 +154,8 @@ function interval(){
   if(S.weather==='inverno')iv/=(1-.5*wf());
   return iv;
 }
-function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*(S.weather==='inverno'?1+E.winter*wf():1);}
+function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*E.windows[S.lvl.finestre]*(S.weather==='inverno'?1+E.winter*wf():1);}
+function specialCost(){return Math.ceil(shotCost()*T.special.energy*(1-solarCover()));}
 function solarCover(){let c=T.solar.cover[S.lvl.solar];if(isNight())c*=T.battery.keep[S.lvl.battery];return c;}
 function payShot(extra){
   const full=shotCost()*(extra||1),pay=full*(1-solarCover());
@@ -259,6 +260,8 @@ function explode(x,y){
 }
 function fireSpecial(x,y){
   if(!started||shopOpen||S.paused||S.state==='over'||S.spCool>0||S.sp)return;
+  const sc=specialCost();if(S.coins<sc){flash('Energia insufficiente per il colpo speciale');return;}
+  S.coins-=sc;S.billWave+=sc;S.savedWave+=Math.ceil(shotCost()*T.special.energy)-sc;
   y=Math.min(GROUND-10,Math.max(GROUND-120,y));
   S.sp={x0:T1.x,y0:T1.y,x:T1.x,y:T1.y,tx:x,ty:GROUND-10,t:0,dur:.45+Math.abs(x-T1.x)/1600};S.spCool=T.special.recharge;
 }
@@ -485,7 +488,7 @@ function hud(){
   cx.fillStyle='rgba(20,20,20,.75)';cx.beginPath();cx.arc(x,y,r+6,0,7);cx.fill();
   cx.strokeStyle=ready?'#ff9800':'#666';cx.lineWidth=5;cx.beginPath();cx.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*(ready?1:1-S.spCool/T.special.recharge));cx.stroke();
   cx.font='22px system-ui';cx.textAlign='center';cx.fillText('🔥',x,y+8);
-  cx.font='800 11px system-ui';cx.fillStyle=ready?'#ffcc80':'#aaa';cx.fillText(ready?'TOCCA UN PUNTO':Math.ceil(S.spCool)+' s',x-80,y+4);
+  cx.font='800 11px system-ui';cx.fillStyle=ready?'#ffcc80':'#aaa';cx.fillText(ready?'TOCCA UN PUNTO':Math.ceil(S.spCool)+' s',x-80,y-2);cx.fillStyle='#ffe082';cx.fillText(`⚡ ${specialCost()} 🪙`,x-80,y+12);
   if(S.msgT>0){cx.globalAlpha=Math.min(1,S.msgT);cx.font='800 17px system-ui';
     const words=S.msg.split(' '),lines=[];let ln='';for(const wd of words){const t=ln?ln+' '+wd:wd;if(cx.measureText(t).width>480&&ln){lines.push(ln);ln=wd;}else ln=t;}lines.push(ln);
     const tw=Math.max(...lines.map(l=>cx.measureText(l).width))+50,th=lines.length*24+20,mx=600;
@@ -529,8 +532,8 @@ function renderShop(){
   const g=document.getElementById('grid');g.innerHTML='';
   if(tab==='casa'){
     for(const k in T.elems){const e=T.elems[k],l=S.lvl[k],cur=e.lv[l],nx=e.lv[l+1];
-      const st=x=>`${x.n} (${x.f}) · resistenza ${x.r} · riduzione danni ${pct(x.red)}`;
-      g.appendChild(card(e.nome,l,e.lv.length-1,st(cur),nx&&st(nx),(nx||cur).d,nx&&nx.c,
+      const st=(x,i)=>`${x.n} (${x.f}) · resistenza ${x.r} · riduzione danni ${pct(x.red)}`+(k==='finestre'&&i>0?` · consumo energia −${pct(1-T.energy.windows[i])}`:'');
+      g.appendChild(card(e.nome,l,e.lv.length-1,st(cur,l),nx&&st(nx,l+1),(nx||cur).d,nx&&nx.c,
         ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;}));}
   }else if(tab==='cancello'){
     const l=S.lvl.gate,cur=T.gate.lv[l],nx=T.gate.lv[l+1];
