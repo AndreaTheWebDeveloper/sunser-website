@@ -85,10 +85,10 @@ const T={
     veloce:{hp:2,speed:75,dmg:2.5,rate:0.8,coins:16,w:22,h:48,col:'#6f8fb0'},
     saltatore:{hp:3,speed:50,dmg:4,rate:1.0,coins:28,w:24,h:52,col:'#5f9e7a',jump:true},
     scasso:{hp:4,speed:32,dmg:6,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
-    capo:{hp:10,speed:28,dmg:12,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c'},
-    boss:{hp:45,speed:20,dmg:25,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',knockMul:.3}
+    capo:{hp:10,speed:28,dmg:12,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
+    boss:{hp:45,speed:20,dmg:25,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true}
   },
-  special:{recharge:10,radius:95,dmg:3,knock:45,energy:8},
+  special:{recharge:10,radius:95,dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
   turret:{
     dmg:[1,1.35,1.7,2.1], dmgCost:[0,120,300,600],
@@ -120,8 +120,8 @@ const T={
       {n:'Fisse',f:'Comfort',r:90,red:.12,c:150,d:'Grate in ferro fisse: la prima vera barriera.'},
       {n:'Apribili su misura',f:'Top',r:165,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
-  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:240,c:200,red:.2},{n:'Ferro rinforzato',hp:420,c:450,red:.35}]},
-  repairCoinPer2:1, maxRed:.8,
+  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:800,c:450,red:.35}],t2hp:700,t2red:.15},
+  repair:{res:1,life:2,gate:1,perLvl:.15,gatePerLvl:.4}, lifePerLvl:25, maxRed:.8,
   weather:{every:[4,6],
     inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%.'},
     estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi.'},
@@ -133,7 +133,7 @@ const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},T2={x:GATE
 let S;
 function newGame(){
   S={coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
-     lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0},
+     lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
      bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[]};
@@ -141,6 +141,10 @@ function newGame(){
   nextWave();
 }
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function gateMax(){return T.gate.lv[S.lvl.gate].hp+(S.lvl.t2?T.gate.t2hp:0)}
+function gateRed(){return T.gate.lv[S.lvl.gate].red+(S.lvl.t2?T.gate.t2red:0)}
+function houseLvls(){let n=0;for(const k in T.elems)n+=S.lvl[k];return n}
+function maxLife(){return T.life+T.lifePerLvl*houseLvls()}
 function baseMaxRes(){let r=0;for(const k in T.elems)r+=T.elems[k].lv[S.lvl[k]].r;return r}
 function wf(){return [1,.66,.33,0][S.lvl.finestre]} // quanto pesa il meteo in base alle finestre
 function maxRes(){let r=baseMaxRes();if(S.weather==='inverno')r*=1-.3*wf();return Math.round(r)}
@@ -155,7 +159,7 @@ function interval(){
   return iv;
 }
 function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*E.windows[S.lvl.finestre]*(S.weather==='inverno'?1+E.winter*wf():1);}
-function specialCost(){return Math.ceil(shotCost()*T.special.energy*(1-solarCover()));}
+function specialCost(){return Math.ceil(shotCost()*T.special.energy[S.lvl.sp]*(1-solarCover()));}
 function solarCover(){let c=T.solar.cover[S.lvl.solar];if(isNight())c*=T.battery.keep[S.lvl.battery];return c;}
 function payShot(extra){
   const full=shotCost()*(extra||1),pay=full*(1-solarCover());
@@ -241,7 +245,7 @@ function update(dt){
   for(const b of S.bullets){
     b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;const t=b.tg;
     if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
-      b.life=0;t.hp-=T.turret.dmg[S.lvl.dmg];if(t.jt<0){t.x=Math.min(W+60,t.x+T.knock*(t.knockMul||1));t.stun=T.stun;t.flash=.12;}
+      b.life=0;t.hp-=T.turret.dmg[S.lvl.dmg];t.flash=.12;if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.knock);t.stun=T.stun;}
       S.fx.push({x:b.x,y:b.y,t:.25});
       if(t.hp<=0.001){S.coins+=t.coins;S.killed++;S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});for(let i=0;i<6;i++)S.fx.push({x:t.x+(Math.random()-.5)*t.w,y:GROUND-t.h*Math.random(),t:.5,puff:1,r:8+Math.random()*10});}
     }
@@ -255,18 +259,18 @@ function explode(x,y){
   S.shake=.25;
   for(let i=0;i<14;i++)S.fx.push({x:x+(Math.random()-.5)*60,y:y-Math.random()*60,t:.6,boom:1,r:14+Math.random()*22});
   for(const t of [...S.thieves]){if(Math.abs(t.x-x)<T.special.radius){
-    t.hp-=T.special.dmg*T.turret.dmg[S.lvl.dmg];t.flash=.15;if(t.jt<0){t.x=Math.min(W+60,t.x+T.special.knock*(t.knockMul||1));t.stun=.8;}
+    t.hp-=T.special.dmg[S.lvl.sp]*T.turret.dmg[S.lvl.dmg];t.flash=.15;if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.special.knock);t.stun=.8;}
     if(t.hp<=0.001){S.coins+=t.coins;S.killed++;S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});}}}
 }
 function fireSpecial(x,y){
   if(!started||shopOpen||S.paused||S.state==='over'||S.spCool>0||S.sp)return;
   const sc=specialCost();if(S.coins<sc){flash('Energia insufficiente per il colpo speciale');return;}
-  S.coins-=sc;S.billWave+=sc;S.savedWave+=Math.ceil(shotCost()*T.special.energy)-sc;
+  S.coins-=sc;S.billWave+=sc;S.savedWave+=Math.ceil(shotCost()*T.special.energy[S.lvl.sp])-sc;
   y=Math.min(GROUND-10,Math.max(GROUND-120,y));
   S.sp={x0:T1.x,y0:T1.y,x:T1.x,y:T1.y,tx:x,ty:GROUND-10,t:0,dur:.45+Math.abs(x-T1.x)/1600};S.spCool=T.special.recharge;
 }
 function hitHouse(d,gate){
-  if(gate){S.gateHp=Math.max(0,S.gateHp-d*(1-T.gate.lv[S.lvl.gate].red));if(S.gateHp===0)flash('Il cancello è crollato!');return}
+  if(gate){S.gateHp=Math.max(0,S.gateHp-d*(1-gateRed()));if(S.gateHp===0)flash('Il cancello è crollato!');return}
   d*=1-red();
   if(S.res>0){S.res=Math.max(0,S.res-d);return}
   S.life=Math.max(0,S.life-d);
@@ -389,7 +393,7 @@ function gate(){
   // recinzione fissa ai lati del cancello
   cx.fillStyle=['#8c8c8c','#2b2b2b','#1a1a1a'][l];
   if(S.gateHp>0){
-    const tilt=(1-S.gateHp/T.gate.lv[l].hp)*.12;
+    const tilt=(1-S.gateHp/gateMax())*.12;
     cx.save();cx.translate(x+7,GROUND);cx.rotate(tilt);
     cx.fillStyle=['#8c8c8c','#262626','#151515'][l];cx.fillRect(-12,-104,10,104);cx.fillRect(16,-104,10,104);
     for(let i=0;i<4;i++)cx.fillRect(-2+i*5,-90,2.5,90);
@@ -397,7 +401,7 @@ function gate(){
     if(l>=1){cx.beginPath();for(let i=0;i<4;i++){cx.moveTo(-2+i*5-2,-90);cx.lineTo(-2+i*5+1.25,-100);cx.lineTo(-2+i*5+4.5,-90);}cx.fill();}
     if(l===2){cx.fillStyle='#2f2f2f';cx.fillRect(-10,-36,34,30);cx.fillStyle='#777';for(const [a,b] of [[-6,-32],[20,-32],[-6,-10],[20,-10]]){cx.beginPath();cx.arc(a,b,1.8,0,7);cx.fill();}}
     cx.restore();
-    bar(x-30,GROUND-128-(S.lvl.t2?28:0),76,10,S.gateHp,T.gate.lv[l].hp,'#d6a73c');
+    bar(x-30,GROUND-128-(S.lvl.t2?28:0),76,10,S.gateHp,gateMax(),'#d6a73c');
     if(S.lvl.t2)turret(T2,S.aim2,S.mz2,true);
   }else{
     cx.fillStyle='#555';cx.save();cx.translate(x+20,GROUND-6);cx.rotate(1.35);cx.fillRect(-4,-60,8,60);cx.restore();
@@ -473,7 +477,7 @@ function effects(){
   cx.fillStyle='#fff';for(const f of S.flakes){cx.beginPath();cx.arc(f.x,f.y,2,0,7);cx.fill();}
 }
 function hud(){
-  bar(W-280,14,266,20,S.life,T.life,'#e53935','VITA','❤');
+  bar(W-280,14,266,20,S.life,maxLife(),'#e53935','VITA','❤');
   bar(W-280,42,266,20,S.res,maxRes(),'#2f8fe0','RESISTENZA','🛡');
   const w=S.weather;
   cx.fillStyle='rgba(20,20,20,.75)';rr(W-280,70,266,26,13);cx.fill();
@@ -532,17 +536,18 @@ function renderShop(){
   const g=document.getElementById('grid');g.innerHTML='';
   if(tab==='casa'){
     for(const k in T.elems){const e=T.elems[k],l=S.lvl[k],cur=e.lv[l],nx=e.lv[l+1];
-      const st=(x,i)=>`${x.n} (${x.f}) · resistenza ${x.r} · riduzione danni ${pct(x.red)}`+(k==='finestre'&&i>0?` · consumo energia −${pct(1-T.energy.windows[i])}`:'');
+      const st=(x,i)=>`${x.n} (${x.f}) · resistenza ${x.r} · riduzione danni ${pct(x.red)}`+(i>0?` · vita casa +${T.lifePerLvl}`:'')+(k==='finestre'&&i>0?` · consumo energia −${pct(1-T.energy.windows[i])}`:'');
       g.appendChild(card(e.nome,l,e.lv.length-1,st(cur,l),nx&&st(nx,l+1),(nx||cur).d,nx&&nx.c,
-        ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;}));}
+        ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;S.life+=T.lifePerLvl;}));}
   }else if(tab==='cancello'){
     const l=S.lvl.gate,cur=T.gate.lv[l],nx=T.gate.lv[l+1];
-    g.appendChild(card('Cancello',l,2,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=T.gate.lv[S.lvl.gate].hp;}));
-    g.appendChild(card('Torretta sul cancello',S.lvl.t2,1,S.lvl.t2?'montata':'non montata',!S.lvl.t2&&'seconda torretta sul cancello, portata 420 px','Spara a chi si avvicina al cancello e a chi lo salta. Funziona solo finché il cancello è in piedi.',T.turret2.cost,()=>S.lvl.t2=1));
+    g.appendChild(card('Cancello',l,2,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=gateMax();}));
+    g.appendChild(card('Torretta sul cancello',S.lvl.t2,1,S.lvl.t2?'montata':'non montata',!S.lvl.t2&&`seconda torretta, portata 420 px · cancello +${T.gate.t2hp} vita e +${pct(T.gate.t2red)} riduzione danni`,'Spara a chi si avvicina al cancello e a chi lo salta, e rinforza il cancello. Funziona solo finché il cancello è in piedi.',T.turret2.cost,()=>{S.lvl.t2=1;S.gateHp+=T.gate.t2hp;}));
   }else if(tab==='torretta'){
     const a=S.lvl.dmg,r=S.lvl.rate,g2=S.lvl.range;
     g.appendChild(card('Potenza colpi',a,3,`danno ×${T.turret.dmg[a]}`,a<3&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
     g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
+    const sp=S.lvl.sp;g.appendChild(card('Colpo speciale',sp,3,`danno ×${T.special.dmg[sp]} · energia ×${T.special.energy[sp]}`,sp<3&&`danno ×${T.special.dmg[sp+1]} · energia ×${T.special.energy[sp+1]}`,'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
     const rl=v=>HOUSE_R+v>=W?'tutto il tragitto':`${v} px dalla casa`;
     g.appendChild(card('Gittata',g2,3,rl(T.turret.range[g2]),g2<3&&rl(T.turret.range[g2+1]),'La torretta colpisce i ladri più lontano, fino all\'arrivo. Consuma più energia.',T.turret.rangeCost[g2+1],()=>S.lvl.range++));
   }else if(tab==='energia'){
@@ -550,12 +555,15 @@ function renderShop(){
     g.appendChild(card('Pannelli solari',s,3,`coprono ${pct(T.solar.cover[s])} dell'energia di giorno · +${pct(T.solar.bonus[s])} cadenza`,s<3&&`coprono ${pct(T.solar.cover[s+1])} dell'energia di giorno · +${pct(T.solar.bonus[s+1])} cadenza`,'Il sole paga la bolletta della torretta: più pannelli, meno monete spese per sparare.',T.solar.cost[s+1],()=>S.lvl.solar++));
     g.appendChild(card('Batteria di accumulo',b,2,`di notte usa ${pct(T.battery.keep[b])} dell'energia solare accumulata`,b<2&&`di notte usa ${pct(T.battery.keep[b+1])} dell'energia solare accumulata`,'L\'energia del giorno serve di notte: niente bolletta anche al buio.',T.battery.cost[b+1],()=>S.lvl.battery++));
   }else{
-    const missR=Math.ceil(maxRes()-S.res),costR=Math.ceil(missR/2)*T.repairCoinPer2;
-    const gmax=T.gate.lv[S.lvl.gate].hp,missG=Math.ceil(gmax-S.gateHp),costG=Math.ceil(missG/2)*T.repairCoinPer2;
+    const mul=1+T.repair.perLvl*houseLvls(),gmul=1+T.repair.gatePerLvl*S.lvl.gate+(S.lvl.t2?.5:0);
+    const missR=Math.ceil(maxRes()-S.res),costR=Math.ceil(missR*T.repair.res*mul);
+    const missL=Math.ceil(maxLife()-S.life),costL=Math.ceil(missL*T.repair.life*mul);
+    const gmax=gateMax(),missG=Math.ceil(gmax-S.gateHp),costG=Math.ceil(missG*T.repair.gate*gmul);
     const mk=(t,now,miss,cost,fn)=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<span class="lvl">${t}</span><div class="now">${now}</div>`;
       const b=document.createElement('button');b.className='btn';b.textContent=miss>0?`Ripara · 🪙 ${cost}`:'Integro';b.disabled=miss<=0||S.coins<cost;b.onclick=()=>{S.coins-=cost;fn();renderShop()};d.appendChild(b);return d;};
-    g.appendChild(mk('Ripara resistenza casa',`${Math.floor(S.res)} / ${maxRes()}`,missR,costR,()=>S.res=maxRes()));
-    g.appendChild(mk('Ripara cancello',`${Math.floor(S.gateHp)} / ${gmax}`,missG,costG,()=>S.gateHp=gmax));
+    g.appendChild(mk('Ripara resistenza casa',`${Math.floor(S.res)} / ${maxRes()} · ${(T.repair.res*mul).toFixed(2)} 🪙 a punto`,missR,costR,()=>S.res=maxRes()));
+    g.appendChild(mk('Ripara struttura (vita)',`${Math.floor(S.life)} / ${maxLife()} · ${(T.repair.life*mul).toFixed(2)} 🪙 a punto`,missL,costL,()=>S.life=maxLife()));
+    g.appendChild(mk('Ripara cancello',`${Math.floor(S.gateHp)} / ${gmax} · ${(T.repair.gate*gmul).toFixed(2)} 🪙 a punto`,missG,costG,()=>S.gateHp=gmax));
   }
 }
 function openShop(){if(!started||S.state==='over')return;shopOpen=true;renderShop();document.getElementById('shop').classList.add('on');}
