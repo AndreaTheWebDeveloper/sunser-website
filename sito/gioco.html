@@ -17,8 +17,8 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 .btn:disabled{opacity:.4;cursor:default}
 .proto{position:absolute;left:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.55)}
 /* negozio */
-#shop,#over,#intro{position:fixed;inset:0;background:rgba(15,15,15,.96);display:none;flex-direction:column;z-index:10}
-#shop.on,#over.on,#intro.on{display:flex}
+#shop,#over,#intro,#notice{position:fixed;inset:0;background:rgba(15,15,15,.96);display:none;flex-direction:column;z-index:10}
+#shop.on,#over.on,#intro.on,#notice.on{display:flex}
 .shop-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:3px solid #7ab51d;gap:10px;flex-wrap:wrap}
 .shop-head h2{font-size:20px}
 .coins{font-weight:800;color:#ffd54a;font-size:18px}
@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
     <button class="btn dark" id="bSpeed" title="Velocità di gioco">⏩ x1</button>
     <button class="btn dark" id="bCheat" title="solo per test">+500 (test)</button>
   </div>
-  <div class="proto">PROTOTIPO v0.7 – solo per test e calibrazione</div>
+  <div class="proto">PROTOTIPO v0.8 – solo per test e calibrazione</div>
 </div></div>
 
 <div id="rot">Ruota il telefono in orizzontale per giocare.</div>
@@ -66,6 +66,12 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"></div>
 </div>
+
+<div id="notice"><div class="center">
+  <h1>⛈️ Allerta maltempo</h1>
+  <p style="color:#eee;font-size:17px">In città c'è maltempo e potrebbe saltare la corrente.<br/>Se succede e non hai il fotovoltaico, la torretta resterà senza energia per qualche secondo. Con i pannelli solari continua a funzionare.</p>
+  <p id="nCount" style="font-size:14px;color:#9ed13f"></p>
+</div></div>
 
 <div id="over"><div class="center">
   <h1>La casa è caduta</h1>
@@ -90,7 +96,7 @@ const T={
     fortissimo:{hp:420,speed:16,dmg:95,rate:1.2,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
     tostissimo:{hp:600,speed:13,dmg:110,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
   },
-  special:{recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
+  special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
   turret:{
     dmg:[1,1.35,1.7,2.1], dmgCost:[0,120,300,600],
@@ -124,9 +130,12 @@ const T={
   },
   gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:800,c:450,red:.35}],t2hp:700,t2red:.15},
   repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4}, lifePerLvl:25, maxRed:.8,
+  blackout:{intro:11,first:12,chance:.35,
+    // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
+    lv:[{off:6,slow:1,dur:6},{off:3,slow:1.6,dur:6},{off:0,slow:2,dur:6},{off:0,slow:1.33,dur:4}]},
   weather:{every:[4,6],
-    inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%. Energia a costo doppio.'},
-    estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi. Energia a costo doppio.'},
+    inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%. Energia a costo triplo.'},
+    estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi. Energia a costo triplo.'},
     overheatEvery:8, overheatStop:3}
 };
 // ===================== STATO =====================
@@ -138,7 +147,7 @@ function newGame(){
      lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
-     bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[]};
+     bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,notice:0,boAt:-1,boT:0,boOff:0,boSlow:1,waveT:0,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[]};
   S.res=maxRes();S.gateHp=T.gate.lv[0].hp;
   nextWave();
 }
@@ -160,8 +169,10 @@ function interval(){
   if(S.weather==='inverno')iv/=(1-.5*wf());
   return iv;
 }
-function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*E.windows[S.lvl.finestre]*(S.weather?2:1);}
-function specialCost(){return Math.ceil(shotCost()*T.special.energy[S.lvl.sp]*(1-solarCover()));}
+function timeMult(){return S.weather?3:isNight()?2:1} // notte ×2, eventi meteo ×3
+function shotCost(){const E=T.energy;return E.shot*(1+E.perDmg*S.lvl.dmg+E.perRate*S.lvl.rate+E.perRange*S.lvl.range)*E.windows[S.lvl.finestre]*timeMult();}
+function specialRaw(){return T.special.base*timeMult()+shotCost()*T.special.energy[S.lvl.sp];}
+function specialCost(){return Math.ceil(specialRaw()*(1-solarCover()));}
 function solarCover(){let c=T.solar.cover[S.lvl.solar];if(isNight())c*=T.battery.keep[S.lvl.battery];return c;}
 function payShot(extra){
   const full=shotCost()*(extra||1),pay=full*(1-solarCover());
@@ -181,7 +192,9 @@ function nextWave(){
   }
   if(w%5===0)for(let i=0;i<Math.ceil(w/10);i++)list.push('capo');
   if(w===20)list.push('fortissimo');else if(w===30)list.push('tostissimo');else if(w%10===0)list.push('boss');
-  S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;
+  S.waveT=0;S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;S.boAt=-1;S.boT=0;
+  if(w===T.blackout.intro)S.notice=10;
+  if(w===T.blackout.first||(w>T.blackout.first&&Math.random()<T.blackout.chance))S.boAt=8+Math.random()*20;
   if(S.res>maxRes())S.res=maxRes();
   if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
 }
@@ -192,7 +205,10 @@ function spawn(type,off){
 function flash(m,t){S.msg=m;S.msgT=t||2.2}
 // ===================== LOGICA =====================
 function update(dt){
-  S.time+=dt;if(S.msgT>0)S.msgT-=dt;if(S.shake>0)S.shake-=dt;S.mz1-=dt;S.mz2-=dt;
+  S.time+=dt;if(S.msgT>0)S.msgT-=dt;
+  if(S.state==='play'){S.waveT=(S.waveT||0)+dt;if(S.boAt>=0&&S.waveT>=S.boAt){S.boAt=-1;const B=T.blackout.lv[S.lvl.solar];S.boT=B.dur;S.boOff=B.off;S.boSlow=B.slow;
+    flash(S.lvl.solar===0?'⚡ BLACKOUT! Rete elettrica fuori uso: senza fotovoltaico la torretta si spegne.':S.lvl.solar<3?'⚡ BLACKOUT! Rete elettrica fuori uso: il fotovoltaico tiene accesa la torretta, ma a ritmo ridotto.':'⚡ BLACKOUT! Il tuo fotovoltaico regge quasi tutto: torretta solo un po\' più lenta.',6);}}
+  if(S.boT>0){S.boT-=dt;S.boOff-=dt;}if(S.shake>0)S.shake-=dt;S.mz1-=dt;S.mz2-=dt;
   for(const t of S.thieves)if(t.flash>0)t.flash-=dt;
   // colpo speciale
   S.spCool-=dt;
@@ -227,7 +243,7 @@ function update(dt){
     else{t.atk-=dt;if(t.atk<=0){t.atk=t.rate;hitHouse(t.dmg,beforeGate&&S.gateHp>0);}}
   }
   // estate: surriscaldamento
-  let canFire=true;
+  let canFire=!(S.boT>0&&S.boOff>0);
   if(S.weather==='estate'&&wf()>0){
     if(S.overT>0){S.overT-=dt;canFire=false;}
     else{S.heatT+=dt;if(S.heatT>=T.weather.overheatEvery/wf()){S.heatT=0;S.overT=T.weather.overheatStop;}}
@@ -242,8 +258,8 @@ function update(dt){
     S.bullets.push({x:o.x,y:o.y,vx:(tx-o.x)/d*T.turret.bulletSpeed,vy:(ty-o.y)/d*T.turret.bulletSpeed,tg:best,life:3});
     return true;
   };
-  if(canFire&&S.cool<=0&&shoot(T1,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range])){payShot();S.cool=interval()*(S.noPower?T.energy.slow:1);}
-  if(canFire&&S.lvl.t2&&S.gateHp>0&&S.cool2<=0&&shoot(T2,t=>Math.abs(t.x-GATE_X)<T.turret2.range)){payShot(1+T.energy.t2);S.cool2=interval()*(S.noPower?T.energy.slow:1);}
+  if(canFire&&S.cool<=0&&shoot(T1,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range])){if(!(S.boT>0))payShot();S.cool=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
+  if(canFire&&S.lvl.t2&&S.gateHp>0&&S.cool2<=0&&shoot(T2,t=>Math.abs(t.x-GATE_X)<T.turret2.range)){if(!(S.boT>0))payShot(1+T.energy.t2);S.cool2=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
   for(const b of S.bullets){
     b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;const t=b.tg;
     if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
@@ -269,7 +285,7 @@ function explode(x,y){
 function fireSpecial(x,y){
   if(!started||shopOpen||S.paused||S.state==='over'||S.spCool>0||S.sp)return;
   const sc=specialCost();if(S.coins<sc){flash('Energia insufficiente per il colpo speciale');return;}
-  S.coins-=sc;S.billWave+=sc;S.savedWave+=Math.ceil(shotCost()*T.special.energy[S.lvl.sp])-sc;
+  S.coins-=sc;S.billWave+=sc;S.savedWave+=Math.ceil(specialRaw())-sc;
   y=Math.min(GROUND-10,Math.max(GROUND-120,y));
   S.sp={x0:T1.x,y0:T1.y,x:T1.x,y:T1.y,tx:x,ty:GROUND-10,t:0,dur:.45+Math.abs(x-T1.x)/1600};S.spCool=T.special.recharge;
 }
@@ -333,6 +349,7 @@ function windowAt(x,y,w,h){
   cx.fillStyle=FRAME[fl];rr(x,y,w,h,3);cx.fill();
   const g=cx.createLinearGradient(x,y,x+w,y+h);
   if(S.weather==='inverno'){g.addColorStop(0,'#eaf6ff');g.addColorStop(1,'#bcd8ee');}
+  else if(S.boT>0){g.addColorStop(0,'#2a3040');g.addColorStop(1,'#1a1f2a');}
   else if(n){g.addColorStop(0,'#ffd98a');g.addColorStop(1,'#f0a948');}
   else{g.addColorStop(0,'#bfe3fb');g.addColorStop(1,'#7fbde6');}
   cx.fillStyle=g;cx.fillRect(x+6,y+6,w-12,h-12);
@@ -515,6 +532,8 @@ function draw(){
   const rx=HOUSE_R+T.turret.range[S.lvl.range];
   if(rx<W){cx.strokeStyle='rgba(255,255,255,.35)';cx.setLineDash([6,8]);cx.lineWidth=2;cx.beginPath();cx.moveTo(rx,GROUND-150);cx.lineTo(rx,GROUND);cx.stroke();cx.setLineDash([]);}
   house();turret(T1,S.aim1,S.mz1,false);gate();
+  if(S.boT>0){cx.fillStyle=`rgba(5,10,30,${S.boOff>0?.32+.06*Math.sin(S.time*25):.18})`;cx.fillRect(0,0,W,H);
+    cx.fillStyle='#ffeb3b';cx.font='800 15px system-ui';cx.textAlign='center';cx.fillText(S.boOff>0?`⚡ SENZA CORRENTE ${Math.ceil(S.boOff)} s`:`⚡ BLACKOUT – ritmo ridotto ${Math.ceil(S.boT)} s`,150,118);}
   for(const t of [...S.thieves].sort((a,b)=>b.x-a.x))thief(t);
   bullets();effects();cx.restore();hud();
 }
@@ -522,7 +541,10 @@ function draw(){
 let last=0,shopOpen=false,started=false;
 function loop(ts){
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
-  if(started&&!shopOpen&&!S.paused&&S.state!=='over'){for(let i=0;i<S.speed;i++)update(dt);}
+  const nEl=document.getElementById('notice');
+  if(started&&S.notice>0&&!shopOpen&&!S.paused){S.notice-=dt;nEl.classList.add('on');document.getElementById('nCount').textContent=`Il gioco riprende tra ${Math.ceil(S.notice)} secondi`;if(S.notice<=0)nEl.classList.remove('on');}
+  else if(nEl.classList.contains('on')&&!(S.notice>0))nEl.classList.remove('on');
+  else if(started&&!shopOpen&&!S.paused&&S.state!=='over'){for(let i=0;i<S.speed;i++)update(dt);}
   if(S)draw();
   requestAnimationFrame(loop);
 }
