@@ -94,7 +94,7 @@ const T={
     capo:{hp:20,speed:28,dmg:14,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
     boss:{hp:120,speed:20,dmg:35,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
     fortissimo:{hp:900,speed:16,dmg:150,rate:1.2,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
-    tostissimo:{hp:1800,speed:13,dmg:220,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
+    tostissimo:{hp:1250,speed:13,dmg:220,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
   },
   special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
@@ -133,7 +133,7 @@ const T={
   blackout:{intro:11,first:12,chance:.35,
     // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
     lv:[{off:6,slow:1,dur:6},{off:3,slow:1.6,dur:6},{off:0,slow:2,dur:6},{off:0,slow:1.33,dur:4}]},
-  weather:{every:[4,6],
+  weather:{every:[4,6],len:2,
     inverno:{nome:'Inverno glaciale',msg:'Inverno glaciale! Senza finestre adatte la cadenza cala del 50% e la resistenza del 30%. Energia a costo triplo.'},
     estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi. Energia a costo triplo.'},
     overheatEvery:8, overheatStop:3}
@@ -183,8 +183,9 @@ function payShot(extra){
 function nextWave(){
   S.wave++;const w=S.wave,n=8+3*(w-1),list=[];
   // meteo
-  S.weather=null;
-  if(w===S.nextWeather){S.weather=Math.random()<.5?'inverno':'estate';S.nextWeather=w+rnd(T.weather.every[0],T.weather.every[1]);}
+  let wContinues=false;
+  if(S.weather&&S.weatherLeft>1){S.weatherLeft--;wContinues=true;}else{S.weather=null;S.weatherLeft=0;}
+  if(!S.weather&&w>=S.nextWeather){S.weather=Math.random()<.5?'inverno':'estate';S.weatherLeft=T.weather.len;S.nextWeather=w+T.weather.len+rnd(T.weather.every[0],T.weather.every[1]);}
   for(let i=0;i<n;i++){
     let t='base';const r=Math.random();
     if(w>=6&&r<.2)t='scasso';else if(w>=4&&r<.35)t='saltatore';else if(w>=3&&r<.6)t='veloce';
@@ -196,7 +197,7 @@ function nextWave(){
   if(w===T.blackout.intro)S.notice=10;
   if(w===T.blackout.first||(w>T.blackout.first&&Math.random()<T.blackout.chance))S.boAt=8+Math.random()*20;
   if(S.res>maxRes())S.res=maxRes();
-  if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
+  if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather&&wContinues)flash(`${T.weather[S.weather].nome} continua anche in questa ondata!`,5);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
 }
 function spawn(type,off){
   const b=T.thieves[type],m=1+T.grow.hp*(S.wave-1),dm=1+T.grow.dmg*(S.wave-1);
@@ -226,7 +227,7 @@ function update(dt){
     }
     if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
       const bonus=20+5*S.wave;S.coins+=bonus;flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,7);
-      S.state='pause';S.pauseT=T.wavePause;S.weather=null;
+      S.state='pause';S.pauseT=T.wavePause;
     }
   }
   // ladri
