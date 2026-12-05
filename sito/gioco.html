@@ -176,7 +176,7 @@ function nextWave(){
   if(w%10===0)list.push('boss');
   S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;
   if(S.res>maxRes())S.res=maxRes();
-  if(S.weather)flash(T.weather[S.weather].msg,5);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`);
+  if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`);
 }
 function spawn(type,off){
   const b=T.thieves[type],m=1+T.grow.hp*(S.wave-1),dm=1+T.grow.dmg*(S.wave-1);
