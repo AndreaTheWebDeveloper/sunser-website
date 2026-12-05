@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
     <button class="btn dark" id="bSpeed" title="Velocità di gioco">⏩ x1</button>
     <button class="btn dark" id="bCheat" title="solo per test">+500 (test)</button>
   </div>
-  <div class="proto">PROTOTIPO v0.4 – energia e bolletta – solo per test e calibrazione</div>
+  <div class="proto">PROTOTIPO v0.7 – solo per test e calibrazione</div>
 </div></div>
 
 <div id="rot">Ruota il telefono in orizzontale per giocare.</div>
@@ -78,7 +78,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 (()=>{
 // ===================== TABELLE v0.2 (vedi gioco/04-tabelle.md) =====================
 const T={
-  waveSpawnTime:40, wavePause:3, group:[1,3],
+  waveSpawnTime:40, wavePause:7, group:[1,3],
   grow:{hp:.15,dmg:.04},
   thieves:{
     base:{hp:3,speed:40,dmg:3,rate:1.0,coins:20,w:26,h:54,col:'#8a8f98'},
@@ -87,10 +87,10 @@ const T={
     scasso:{hp:4,speed:32,dmg:6,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
     capo:{hp:10,speed:28,dmg:12,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
     boss:{hp:45,speed:20,dmg:25,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
-    fortissimo:{hp:220,speed:16,dmg:60,rate:1.5,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
+    fortissimo:{hp:420,speed:16,dmg:95,rate:1.2,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
     tostissimo:{hp:600,speed:13,dmg:110,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
   },
-  special:{recharge:10,radius:95,dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
+  special:{recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
   turret:{
     dmg:[1,1.35,1.7,2.1], dmgCost:[0,120,300,600],
@@ -183,7 +183,7 @@ function nextWave(){
   if(w===20)list.push('fortissimo');else if(w===30)list.push('tostissimo');else if(w%10===0)list.push('boss');
   S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;
   if(S.res>maxRes())S.res=maxRes();
-  if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`);
+  if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
 }
 function spawn(type,off){
   const b=T.thieves[type],m=1+T.grow.hp*(S.wave-1),dm=1+T.grow.dmg*(S.wave-1);
@@ -209,7 +209,7 @@ function update(dt){
       S.spawnT=T.waveSpawnTime/Math.max(1,S.toSpawn.length/2);
     }
     if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
-      const bonus=20+5*S.wave;S.coins+=bonus;flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,4);
+      const bonus=20+5*S.wave;S.coins+=bonus;flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙`,7);
       S.state='pause';S.pauseT=T.wavePause;S.weather=null;
     }
   }
@@ -258,10 +258,12 @@ function update(dt){
   for(const f of S.flakes){f.y+=f.v*dt;f.x+=Math.sin(f.y/30)*.4;}S.flakes=S.flakes.filter(f=>f.y<GROUND&&S.weather==='inverno');
 }
 function explode(x,y){
-  S.shake=.25;
-  for(let i=0;i<14;i++)S.fx.push({x:x+(Math.random()-.5)*60,y:y-Math.random()*60,t:.6,boom:1,r:14+Math.random()*22});
-  for(const t of [...S.thieves]){if(Math.abs(t.x-x)<T.special.radius){
-    t.hp-=T.special.dmg[S.lvl.sp]*T.turret.dmg[S.lvl.dmg];t.flash=.15;if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.special.knock);t.stun=.8;}
+  const L=S.lvl.sp,R=T.special.radius[L],dmg=T.special.dmg[L]*T.turret.dmg[S.lvl.dmg];
+  S.shake=.25+L*.08;
+  for(let i=0;i<14+L*6;i++)S.fx.push({x:x+(Math.random()-.5)*R*1.2,y:y-Math.random()*(50+L*20),t:.6+L*.05,boom:1,r:14+L*5+Math.random()*(22+L*6)});
+  S.fx.push({x,y,t:.5,ring:R});
+  for(const t of [...S.thieves]){if(Math.abs(t.x-x)<R){
+    t.hp-=dmg;t.flash=.15;S.fx.push({x:t.x,y:GROUND+t.y-t.h-14,t:.9,dmgTxt:'-'+(Math.round(dmg*10)/10)});if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.special.knock);t.stun=.8;}
     if(t.hp<=0.001){S.coins+=t.coins;S.killed++;S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});}}}
 }
 function fireSpecial(x,y){
@@ -473,6 +475,8 @@ function bullets(){
 function effects(){
   for(const f of S.fx){const a=Math.min(1,f.t*3);cx.globalAlpha=a;
     if(f.coin){cx.fillStyle='#ffd54a';cx.font='800 18px system-ui';cx.textAlign='center';cx.strokeStyle='rgba(0,0,0,.5)';cx.lineWidth=3;const y=f.y-(.8-f.t)*70;cx.strokeText('+'+f.coin+' 🪙',f.x,y);cx.fillText('+'+f.coin+' 🪙',f.x,y);}
+    else if(f.ring){cx.strokeStyle='rgba(255,170,0,.8)';cx.lineWidth=4;cx.beginPath();cx.ellipse(f.x,f.y,f.ring*(1.2-f.t),f.ring*(1.2-f.t)*.35,0,0,7);cx.stroke();}
+    else if(f.dmgTxt){cx.fillStyle='#ffab40';cx.font='800 16px system-ui';cx.textAlign='center';cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=3;const y=f.y-(.9-f.t)*40;cx.strokeText(f.dmgTxt,f.x,y);cx.fillText(f.dmgTxt,f.x,y);}
     else if(f.puff){cx.fillStyle='#e8e8e8';cx.beginPath();cx.arc(f.x,f.y-(.5-f.t)*30,f.r*(1.4-f.t),0,7);cx.fill();}
     else if(f.boom){const g=cx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);g.addColorStop(0,'#fff6c8');g.addColorStop(.4,'#ffb300');g.addColorStop(1,'rgba(216,67,21,0)');cx.fillStyle=g;cx.beginPath();cx.arc(f.x,f.y,f.r*(1.6-f.t),0,7);cx.fill();}
     else{cx.fillStyle='#ffb300';cx.beginPath();cx.arc(f.x,f.y,9,0,7);cx.fill();cx.fillStyle='#fff3b0';cx.beginPath();cx.arc(f.x,f.y,4,0,7);cx.fill();}
@@ -551,7 +555,7 @@ function renderShop(){
     const a=S.lvl.dmg,r=S.lvl.rate,g2=S.lvl.range;
     g.appendChild(card('Potenza colpi',a,3,`danno ×${T.turret.dmg[a]}`,a<3&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
     g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
-    const sp=S.lvl.sp;g.appendChild(card('Colpo speciale',sp,3,`danno ×${T.special.dmg[sp]} · energia ×${T.special.energy[sp]}`,sp<3&&`danno ×${T.special.dmg[sp+1]} · energia ×${T.special.energy[sp+1]}`,'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
+    const sp=S.lvl.sp,spd=i=>`colpisce come ${T.special.dmg[i]} colpi della torretta, raggio ${T.special.radius[i]} px · consuma come ${T.special.energy[i]} colpi`;g.appendChild(card('Colpo speciale',sp,3,spd(sp),sp<3&&spd(sp+1),'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
     const rl=v=>HOUSE_R+v>=W?'tutto il tragitto':`${v} px dalla casa`;
     g.appendChild(card('Gittata',g2,3,rl(T.turret.range[g2]),g2<3&&rl(T.turret.range[g2+1]),'La torretta colpisce i ladri più lontano, fino all\'arrivo. Consuma più energia.',T.turret.rangeCost[g2+1],()=>S.lvl.range++));
   }else if(tab==='energia'){
