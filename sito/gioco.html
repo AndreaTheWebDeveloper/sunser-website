@@ -148,7 +148,7 @@ const T={
       {n:'Fisse',f:'Comfort',r:90,red:.12,c:150,d:'Grate in ferro fisse: la prima vera barriera.'},
       {n:'Apribili su misura',f:'Top',r:165,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
-  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35},{n:'Ferro blindato',hp:8000,c:15000,red:.35}],t2hp:2500,t2red:.15},
+  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35},{n:'Cancello blindato in ferro',hp:8000,c:15000,red:.35}],t2hp:2500,t2red:.15},
   repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4,gateMaxCost:8000}, lifePerLvl:25, maxRed:.8,
   blackout:{intro:9,first:11,chance:.35,
     // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
@@ -225,7 +225,7 @@ function nextWave(){
   }
   if(w%5===0)for(let i=0;i<Math.ceil(w/10);i++)list.push('capo');
   if(w===20)list.push('fortissimo');else if(w===30)list.push('tostissimo');else if(w%10===0)list.push('boss');
-  S.waveT=0;S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;S.soldWave=0;S.boAt=-1;S.boT=0;
+  S.bossBonus=bossBonus(w);S.bossType=list[list.length-1];S.bossPaid=0;S.waveT=0;S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;S.soldWave=0;S.boAt=-1;S.boT=0;
   if(w===T.blackout.intro)S.notice=10;
   if(w===T.blackout.first||(w>T.blackout.first&&Math.random()<T.blackout.chance))S.boAt=8+Math.random()*20;
   if(S.res>maxRes())S.res=maxRes();
@@ -236,6 +236,12 @@ function spawn(type,off){
   S.thieves.push({...b,type,x:W+20+off,y:0,hp:b.hp*m,max:b.hp*m,dmg:b.dmg*dm,stun:0,atk:0,jumped:false,jt:-1});
 }
 function flash(m,t){S.msg=m;S.msgT=(t||2.2)+8}
+// Ricompensa extra per il boss di fine ondata (ogni 5 ondate): 250, 500, 1000, 2000, poi +1000 (3000, 4000…)
+function bossBonus(w){if(w%5)return 0;const k=w/5;return k<=4?250*Math.pow(2,k-1):2000+1000*(k-4)}
+function bossKill(t){if(!S.bossBonus||t.type!==S.bossType)return;
+  if(S.thieves.some(o=>o!==t&&o.type===S.bossType)||S.toSpawn.slice(S.spawned).includes(S.bossType))return;
+  S.coins+=S.bossBonus;S.bossPaid=S.bossBonus;S.fx.push({x:t.x,y:GROUND-t.h-30,t:.8,coin:S.bossBonus});
+  flash(`Boss sconfitto! Ricompensa extra +${S.bossBonus} 🪙`,4);S.bossBonus=0;}
 // ===================== LOGICA =====================
 function update(dt){
   S.time+=dt;if(S.msgT>0)S.msgT-=dt;
@@ -261,7 +267,7 @@ function update(dt){
     if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
       const bonus=20+5*S.wave;S.coins+=bonus;
       if(S.wave%5===0)ev('ondata-superata',S.wave);
-      if(S.wave===20&&!S.won){S.won=true;ev('vittoria',20);S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙${S.soldWave?` · Venduti alla rete: ${S.soldWave} 🪙`:''}`,7);
+      if(S.wave===20&&!S.won){S.won=true;ev('vittoria',20);S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete${S.bossPaid?` · Boss sconfitto: +${S.bossPaid} 🪙`:''} · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙${S.soldWave?` · Venduti alla rete: ${S.soldWave} 🪙`:''}`,7);
       S.state='pause';S.pauseT=T.wavePause;
     }
   }
@@ -301,7 +307,7 @@ function update(dt){
     if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
       b.life=0;t.hp-=T.turret.dmg[S.lvl.dmg]*b.mul;t.flash=.12;if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.knock);t.stun=T.stun;}
       S.fx.push({x:b.x,y:b.y,t:.25});
-      if(t.hp<=0.001){S.coins+=t.coins;S.killed++;S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});for(let i=0;i<6;i++)S.fx.push({x:t.x+(Math.random()-.5)*t.w,y:GROUND-t.h*Math.random(),t:.5,puff:1,r:8+Math.random()*10});}
+      if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});for(let i=0;i<6;i++)S.fx.push({x:t.x+(Math.random()-.5)*t.w,y:GROUND-t.h*Math.random(),t:.5,puff:1,r:8+Math.random()*10});}
     }
   }
   S.bullets=S.bullets.filter(b=>b.life>0&&b.x>-20&&b.x<W+80&&b.y<H&&b.y>-40);
@@ -316,7 +322,7 @@ function explode(x,y){
   S.fx.push({x,y,t:.5,ring:R});
   for(const t of [...S.thieves]){if(Math.abs(t.x-x)<R){
     t.hp-=dmg;t.flash=.15;S.fx.push({x:t.x,y:GROUND+t.y-t.h-14,t:.9,dmgTxt:'-'+(Math.round(dmg*10)/10)});if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.special.knock);t.stun=.8;}
-    if(t.hp<=0.001){S.coins+=t.coins;S.killed++;S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});}}}
+    if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});}}}
 }
 function fireSpecial(x,y){
   if(!started||shopOpen||S.paused||S.state==='over'||S.spCool>0||S.sp)return;
