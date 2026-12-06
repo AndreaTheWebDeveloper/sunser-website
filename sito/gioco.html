@@ -124,7 +124,7 @@ const T={
     bulletSpeed:700
   },
   turret2:{cost:3000,range:420,up:[{c:5000,dmg:1.6,range:480,hp:800},{c:8000,dmg:2.3,range:540,hp:1200},{c:10000,dmg:3.2,range:600,hp:1800}]},
-  solar:{bonus:[0,.15,.30,.45], cover:[0,.35,.65,.9], cost:[0,150,300,550], sell:[0,10,20,40]},
+  solar:{bonus:[0,.15,.30,.45], cover:[0,.35,.65,.9], cost:[0,150,300,550], sell:[0,2,4,8]},
   energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3, windows:[1,.9,.8,.7]},
   battery:{keep:[0,.5,1], cost:[0,200,400]},
   life:100,
@@ -149,7 +149,7 @@ const T={
   },
   gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35}],t2hp:2500,t2red:.15},
   repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4}, lifePerLvl:25, maxRed:.8,
-  blackout:{intro:11,first:12,chance:.35,
+  blackout:{intro:9,first:11,chance:.35,
     // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
     lv:[{off:6,slow:1,dur:6},{off:3,slow:1.6,dur:6},{off:0,slow:2,dur:6},{off:0,slow:1.33,dur:4}]},
   weather:{every:[4,6],len:2,
@@ -528,17 +528,41 @@ function effects(){
   for(const f of S.smoke){cx.globalAlpha=f.t*.5;cx.fillStyle='#777';cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill();}cx.globalAlpha=1;
   cx.fillStyle='#fff';for(const f of S.flakes){cx.beginPath();cx.arc(f.x,f.y,2,0,7);cx.fill();}
 }
+function effEnergy(){return 1-T.energy.windows[S.lvl.finestre]*(1-solarCover())} // 0% = nessun risparmio, 100% = energia gratis
+function conditions(){
+  const L=[];const w=S.weather,f=wf();
+  if(isNight())L.push(['🌙 Notte','energia ×2'+(S.lvl.battery?` · batteria copre ${Math.round(T.battery.keep[S.lvl.battery]*100)}% del sole`:' · niente sole senza batteria'),'#9fb4ff']);
+  if(w==='inverno')L.push(['❄️ Inverno glaciale',`energia ×3`+(f>0?` · cadenza −${Math.round(50*f)}% · resistenza −${Math.round(30*f)}%`:' · finestre Schüco: nessun altro effetto'),'#8fd3ff']);
+  if(w==='estate')L.push(['🔥 Estate torrida',`energia ×3`+(f>0?` · torretta ferma 3 s ogni ${Math.round(T.weather.overheatEvery/f)} s`:' · finestre Schüco: niente surriscaldamento'),'#ffab40']);
+  if(S.boT>0)L.push(['⚡ Blackout',S.boOff>0?`torretta spenta ${Math.ceil(S.boOff)} s`:`cadenza −${Math.round((1-1/S.boSlow)*100)}% per ${Math.ceil(S.boT)} s · niente vendita alla rete`,'#ffeb3b']);
+  if(S.noPower)L.push(['🪫 Energia esaurita','torretta 3 volte più lenta: servono monete','#ff7043']);
+  if(S.lvl.t2&&S.gateHp<=0)L.push(['🚧 Cancello crollato','torretta sul cancello fuori uso','#ff7043']);
+  return L;
+}
 function hud(){
-  bar(W-280,14,266,20,S.life,maxLife(),'#e53935','VITA','❤');
-  bar(W-280,42,266,20,S.res,maxRes(),'#2f8fe0','RESISTENZA','🛡');
+  const X=W-290,BW=276;
+  bar(X,14,BW,20,S.life,maxLife(),'#e53935','VITA','❤');
+  bar(X,42,BW,20,S.res,maxRes(),'#2f8fe0','RESISTENZA','🛡');
   const w=S.weather;
-  cx.fillStyle='rgba(20,20,20,.75)';rr(W-280,70,266,26,13);cx.fill();
-  cx.fillStyle='#ffd54a';cx.font='800 14px system-ui';cx.textAlign='left';cx.fillText(`🪙 ${S.coins}`,W-268,88);
-  cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(`Ondata ${S.wave} ${isNight()?'🌙':'☀️'}${w?(w==='inverno'?'❄️':'🔥'):''}`,W-150,88);
-  cx.textAlign='right';cx.fillStyle='#9ed13f';cx.fillText(`🏠 ${Math.round(prot()*100)}%`,W-24,88);
-  cx.fillStyle='rgba(20,20,20,.75)';rr(W-280,102,266,26,13);cx.fill();cx.font='800 13px system-ui';
-  cx.textAlign='left';cx.fillStyle=S.noPower?'#ff7043':'#ffe082';cx.fillText(S.noPower?'⚡ Energia esaurita: torretta lenta':`⚡ ${shotCost().toFixed(2)} 🪙/colpo`,W-268,120);
-  cx.textAlign='right';cx.fillStyle='#9ed13f';cx.fillText(S.lvl.solar&&!isNight()&&!(S.boT>0)?`☀️ ${Math.round(solarCover()*100)}% · +${T.solar.sell[S.lvl.solar]} 🪙/s`:`☀️ copre ${Math.round(solarCover()*100)}%`,W-24,120);
+  cx.fillStyle='rgba(20,20,20,.8)';rr(X,70,BW,26,13);cx.fill();
+  cx.fillStyle='#ffd54a';cx.font='800 14px system-ui';cx.textAlign='left';cx.fillText(`🪙 ${S.coins}`,X+12,88);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(`Ondata ${S.wave} ${isNight()?'🌙':'☀️'}${w?(w==='inverno'?'❄️':'🔥'):''}`,X+BW/2+4,88);
+  cx.textAlign='right';cx.fillStyle='#9ed13f';cx.fillText(`🏠 ${Math.round(prot()*100)}%`,X+BW-12,88);
+  // efficienza energetica
+  const e=effEnergy();
+  cx.fillStyle='rgba(20,20,20,.8)';rr(X,102,BW,48,14);cx.fill();
+  cx.fillStyle='#3a3a3a';rr(X+10,110,BW-20,14,7);cx.fill();
+  if(e>0){const g=cx.createLinearGradient(X+10,0,X+BW-10,0);g.addColorStop(0,'#c0d94a');g.addColorStop(1,'#7ab51d');cx.fillStyle=g;rr(X+10,110,Math.max(14,(BW-20)*e),14,7);cx.fill();}
+  cx.fillStyle='#fff';cx.font='800 11px system-ui';cx.textAlign='left';cx.fillText(`⚡ EFFICIENZA ENERGETICA ${Math.round(e*100)}%`,X+16,121);
+  cx.font='700 12px system-ui';cx.fillStyle=S.noPower?'#ff7043':'#ffe082';cx.fillText(`${shotCost().toFixed(2)} 🪙 a colpo · speciale ${specialCost()} 🪙`,X+12,142);
+  const sell=S.lvl.solar&&!isNight()&&!(S.boT>0)?T.solar.sell[S.lvl.solar]:0;
+  cx.textAlign='right';cx.font='800 11px system-ui';cx.fillStyle=sell?'#fff':'#aaa';if(S.lvl.solar)cx.fillText(sell?`☀️ +${sell} 🪙/s`:'☀️ 0 🪙/s',X+BW-16,121);
+  // condizioni in corso
+  const C=conditions(),h=C.length?18+C.length*34:28;
+  cx.fillStyle='rgba(20,20,20,.8)';rr(X,156,BW,h,14);cx.fill();
+  cx.textAlign='left';
+  if(!C.length){cx.fillStyle='#9e9e9e';cx.font='700 12px system-ui';cx.fillText('☀️ Nessun evento in corso',X+12,175);}
+  C.forEach((c,i)=>{const y=174+i*34;cx.fillStyle=c[2];cx.font='800 12px system-ui';cx.fillText(c[0],X+12,y);cx.fillStyle='#ddd';cx.font='600 11px system-ui';cx.fillText(c[1],X+12,y+15,BW-24);});
   // colpo speciale
   const r=26,x=W-50,y=H-50,ready=S.spCool<=0&&!S.sp;
   cx.fillStyle='rgba(20,20,20,.75)';cx.beginPath();cx.arc(x,y,r+6,0,7);cx.fill();
@@ -546,8 +570,8 @@ function hud(){
   cx.font='22px system-ui';cx.textAlign='center';cx.fillText('🔥',x,y+8);
   cx.font='800 11px system-ui';cx.fillStyle=ready?'#ffcc80':'#aaa';cx.fillText(ready?'TOCCA UN PUNTO':Math.ceil(S.spCool)+' s',x-80,y-2);cx.fillStyle='#ffe082';cx.fillText(`⚡ ${specialCost()} 🪙`,x-80,y+12);
   if(S.msgT>0){cx.globalAlpha=Math.min(1,S.msgT);cx.font='800 17px system-ui';
-    const words=S.msg.split(' '),lines=[];let ln='';for(const wd of words){const t=ln?ln+' '+wd:wd;if(cx.measureText(t).width>480&&ln){lines.push(ln);ln=wd;}else ln=t;}lines.push(ln);
-    const tw=Math.max(...lines.map(l=>cx.measureText(l).width))+50,th=lines.length*24+20,mx=600;
+    const words=S.msg.split(' '),lines=[];let ln='';for(const wd of words){const t=ln?ln+' '+wd:wd;if(cx.measureText(t).width>380&&ln){lines.push(ln);ln=wd;}else ln=t;}lines.push(ln);
+    const tw=Math.max(...lines.map(l=>cx.measureText(l).width))+50,th=lines.length*24+20,mx=470;
     const col=w==='inverno'?'#1e4f7a':w==='estate'?'#a6420f':'rgba(20,20,20,.8)';
     cx.fillStyle=col;rr(mx-tw/2,130,tw,th,18);cx.fill();cx.strokeStyle='#7ab51d';cx.lineWidth=3;cx.stroke();
     cx.fillStyle='#fff';cx.textAlign='center';lines.forEach((l,i)=>cx.fillText(l,mx,156+i*24));cx.globalAlpha=1;}
