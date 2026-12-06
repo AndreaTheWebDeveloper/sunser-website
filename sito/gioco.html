@@ -119,14 +119,15 @@ const T={
   special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
   turret:{
-    dmg:[1,1.35,1.7,2,5], dmgCost:[0,120,300,600,2500],
+    dmg:[1,1.35,1.7,2,5,10], dmgCost:[0,120,300,600,2500,20000],
     rate:[0.8,0.65,0.52,0.42], rateCost:[0,100,250,500],
     range:[560,640,710,780], rangeCost:[0,150,350,700],
     bulletSpeed:700
   },
+  winTurret:{dmg:.5,rate:1.5,energy:.5},
   turret2:{cost:3000,range:420,up:[{c:5000,dmg:1.6,range:480,hp:800},{c:8000,dmg:2.3,range:540,hp:1200},{c:10000,dmg:3.2,range:600,hp:1800}]},
   solar:{bonus:[0,.15,.30,.45], cover:[0,.35,.65,.9], cost:[0,150,300,550], sell:[0,2,4,8]},
-  energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3, windows:[1,.9,.8,.7]},
+  energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3, windows:[1,.9,.8,.7,.7]},
   battery:{keep:[0,.5,1], cost:[0,200,400]},
   life:100,
   elems:{
@@ -134,7 +135,8 @@ const T={
       {n:'PVC',f:'Base',r:40,red:0,c:0,d:'Buon isolamento e prezzo contenuto: il punto di partenza.'},
       {n:'PVC Schüco',f:'Comfort',r:110,red:.08,c:150,d:'Profili Schüco in PVC: più robusti e isolanti.'},
       {n:'Alluminio a taglio termico',f:'Premium',r:170,red:.16,c:350,d:'Telaio in alluminio, solido e durevole.'},
-      {n:'Alluminio Schüco',f:'Top',r:240,red:.24,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento. Protegge anche da gelo e caldo estremo.'}]},
+      {n:'Alluminio Schüco',f:'Top',r:240,red:.24,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento. Protegge anche da gelo e caldo estremo.'},
+      {n:'Finestre armate',f:'Top',r:300,red:.24,c:15000,d:'Alluminio Schüco con una torretta su ognuna delle tre finestre: sparano da sole ai ladri vicini alla casa.'}]},
     porta:{nome:'Porta d\'ingresso',lv:[
       {n:'Standard',f:'Base',r:40,red:0,c:0,d:'La porta di partenza.'},
       {n:'Blindata',f:'Premium',r:135,red:.13,c:200,d:'Serratura di sicurezza e struttura rinforzata.'},
@@ -168,7 +170,7 @@ const COIN='🪙',CN=h=>String(h).split(COIN).join('<i class="cn"></i>');
  function coin(x,y){const r=fs()*.42,b=cx.textBaseline,cy=b==='middle'?y:b==='top'||b==='hanging'?y+fs()*.5:y-fs()*.36;cx.save();const g=cx.createRadialGradient(x-r*.35,cy-r*.4,r*.1,x,cy,r);g.addColorStop(0,'#fff3b0');g.addColorStop(.45,'#ffd54a');g.addColorStop(1,'#d9a400');cx.fillStyle=g;cx.beginPath();cx.arc(x,cy,r,0,7);cx.fill();cx.lineWidth=Math.max(1,r*.18);cx.strokeStyle='#b8860b';cx.stroke();cx.restore();}
  function draw(fn,s,x,y,isFill,mw){s=String(s);if(!s.includes(COIN))return mw===undefined?fn(s,x,y):fn(s,x,y,mw);const tw=cx.measureText(s).width,a=cx.textAlign;let x0=a==='center'?x-tw/2:(a==='right'||a==='end')?x-tw:x;cx.textAlign='left';const p=s.split(COIN);p.forEach((q,i)=>{if(q)fn(q,x0,y);x0+=m(q).width;if(i<p.length-1){if(isFill)coin(x0+cw()/2,y);x0+=cw();}});cx.textAlign=a;}
  cx.fillText=(s,x,y,mw)=>draw(f,s,x,y,true,mw);cx.strokeText=(s,x,y,mw)=>draw(st,s,x,y,false,mw);})();
-const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},T2={x:GATE_X+7,y:GROUND-118};
+const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},WT=[{x:93,y:300},{x:197,y:300},{x:93,y:416}],T2={x:GATE_X+7,y:GROUND-118};
 let S;
 function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
 function newGame(){
@@ -189,7 +191,7 @@ function gateRed(){return T.gate.lv[S.lvl.gate].red+(S.lvl.t2?T.gate.t2red:0)}
 function houseLvls(){let n=0;for(const k in T.elems)n+=S.lvl[k];return n}
 function maxLife(){return T.life+T.lifePerLvl*houseLvls()}
 function baseMaxRes(){let r=0;for(const k in T.elems)r+=T.elems[k].lv[S.lvl[k]].r;return r}
-function wf(){return [1,.66,.33,0][S.lvl.finestre]} // quanto pesa il meteo in base alle finestre
+function wf(){return [1,.66,.33,0,0][S.lvl.finestre]} // quanto pesa il meteo in base alle finestre
 function maxRes(){let r=baseMaxRes();if(S.weather==='inverno')r*=1-.3*wf();return Math.round(r)}
 function red(){let r=0;for(const k in T.elems)r+=T.elems[k].lv[S.lvl[k]].red;return Math.min(r,T.maxRed)}
 function prot(){return red()/T.maxRed} // 100% = tutto al massimo
@@ -296,12 +298,15 @@ function update(dt){
     let best=null;for(const t of S.thieves)if(inRange(t)&&(!best||t.x<best.x))best=t;
     if(!best)return false;
     const tx=best.x,ty=GROUND+best.y-best.h*.6,d=Math.hypot(tx-o.x,ty-o.y)||1;
-    if(o===T1){S.aim1=Math.atan2(ty-o.y,tx-o.x);S.mz1=.07;}else{S.aim2=Math.atan2(ty-o.y,tx-o.x);S.mz2=.07;}
+    if(o.win){o.ang=Math.atan2(ty-o.y,tx-o.x);o.mz=.07;}else if(o===T1){S.aim1=Math.atan2(ty-o.y,tx-o.x);S.mz1=.07;}else{S.aim2=Math.atan2(ty-o.y,tx-o.x);S.mz2=.07;}
     S.bullets.push({x:o.x,y:o.y,vx:(tx-o.x)/d*T.turret.bulletSpeed,vy:(ty-o.y)/d*T.turret.bulletSpeed,tg:best,life:3,mul:mul||1});
     return true;
   };
   if(canFire&&S.cool<=0&&shoot(T1,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range])){if(!(S.boT>0))payShot();S.cool=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
   if(canFire&&S.lvl.t2&&S.gateHp>0&&S.cool2<=0&&shoot(T2,t=>Math.abs(t.x-GATE_X)<t2Range(),t2Dmg())){if(!(S.boT>0))payShot(1+T.energy.t2);S.cool2=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
+  // torrette sulle finestre (livello 5 "Finestre armate"): metà danno della torretta, cadenza ×1,5, metà energia
+  if(S.lvl.finestre>=4)WT.forEach((o,i)=>{o.win=1;o.cd=(o.cd||i*.3)-dt;o.mz=(o.mz||0)-dt;
+    if(canFire&&o.cd<=0&&shoot(o,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range],T.winTurret.dmg)){if(!(S.boT>0))payShot(T.winTurret.energy);o.cd=interval()*T.winTurret.rate*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}});
   for(const b of S.bullets){
     b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;const t=b.tg;
     if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
@@ -385,7 +390,7 @@ function ground(){
   cx.fillStyle='#e8e2c8';for(let x=GATE_X+60;x<W;x+=60)cx.fillRect(x,GROUND+20,30,4);
   if(w==='estate'){cx.strokeStyle='rgba(90,60,20,.4)';cx.lineWidth=1.5;for(let i=0;i<14;i++){const x=20+i*70;cx.beginPath();cx.moveTo(x,GROUND+50);cx.lineTo(x+12,GROUND+62);cx.lineTo(x+4,GROUND+75);cx.stroke();}}
 }
-const FRAME=['#f3f3f1','#e7edf3','#c4cad1','#30353b'];
+const FRAME=['#f3f3f1','#e7edf3','#c4cad1','#30353b','#30353b'];
 function windowAt(x,y,w,h){
   const fl=S.lvl.finestre,n=isNight();
   cx.fillStyle=FRAME[fl];rr(x,y,w,h,3);cx.fill();
@@ -397,7 +402,7 @@ function windowAt(x,y,w,h){
   cx.fillStyle=g;cx.fillRect(x+6,y+6,w-12,h-12);
   cx.fillStyle=FRAME[fl];cx.fillRect(x+w/2-2,y+6,4,h-12);
   cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.moveTo(x+8,y+h-10);cx.lineTo(x+20,y+8);cx.lineTo(x+26,y+8);cx.lineTo(x+14,y+h-10);cx.fill();
-  if(fl===3){cx.fillStyle='#7ab51d';cx.fillRect(x,y+h-4,w,4);cx.fillStyle='#9ed13f';cx.fillRect(x+w/2-6,y+h/2-2,3,10);}
+  if(fl>=3){cx.fillStyle='#7ab51d';cx.fillRect(x,y+h-4,w,4);cx.fillStyle='#9ed13f';cx.fillRect(x+w/2-6,y+h/2-2,3,10);}
   if(fl===2){cx.fillStyle='#8a929b';cx.fillRect(x+w/2-6,y+h/2-2,3,10);}
   if(S.lvl.tapparelle){const tc=S.lvl.tapparelle===2?['#5b6168','#4a4f55']:['#c9ced3','#b4b9be'];
     for(let i=0;i<4;i++){cx.fillStyle=tc[i%2];cx.fillRect(x-2,y-6+i*5,w+4,5);}
@@ -439,11 +444,11 @@ function house(){
   if(dmg>.7){cx.beginPath();cx.moveTo(248,330);cx.lineTo(232,342);cx.lineTo(240,362);cx.lineTo(228,380);cx.stroke();}
 }
 function turret(o,ang,mz,small){
-  const s=small?.75:1,hot=S.overT>0;
+  const s=typeof small==='number'?small:small?.75:1,hot=S.overT>0;
   cx.save();cx.translate(o.x,o.y);cx.scale(s,s);
   cx.fillStyle='#3c4148';rr(-22,6,44,16,5);cx.fill();
   cx.save();cx.rotate(ang);
-  const bl=['#2b2f33','#2b2f33','#3a2f2b','#2a2a2a','#1b3a12'][S.lvl.dmg];
+  const bl=['#2b2f33','#2b2f33','#3a2f2b','#2a2a2a','#1b3a12','#5a1010'][S.lvl.dmg];
   cx.fillStyle=bl;rr(0,-6,40+S.lvl.dmg*3,12,4);cx.fill();cx.fillStyle='#7ab51d';cx.fillRect(10,-6,4,12);
   if(mz>0){cx.fillStyle='#ffcc33';cx.beginPath();cx.arc(46+S.lvl.dmg*3,0,10,0,7);cx.fill();cx.fillStyle='#fff6c8';cx.beginPath();cx.arc(46+S.lvl.dmg*3,0,5,0,7);cx.fill();}
   cx.restore();
@@ -597,7 +602,7 @@ function draw(){
   sky();ground();
   const rx=HOUSE_R+T.turret.range[S.lvl.range];
   if(rx<W){cx.strokeStyle='rgba(255,255,255,.35)';cx.setLineDash([6,8]);cx.lineWidth=2;cx.beginPath();cx.moveTo(rx,GROUND-150);cx.lineTo(rx,GROUND);cx.stroke();cx.setLineDash([]);}
-  house();turret(T1,S.aim1,S.mz1,false);gate();
+  house();turret(T1,S.aim1,S.mz1,false);if(S.lvl.finestre>=4)WT.forEach(o=>turret(o,o.ang||Math.PI*.05,o.mz||0,.42));gate();
   if(S.boT>0){cx.fillStyle=`rgba(5,10,30,${S.boOff>0?.32+.06*Math.sin(S.time*25):.18})`;cx.fillRect(0,0,W,H);
     cx.fillStyle='#ffeb3b';cx.font='800 15px system-ui';cx.textAlign='center';cx.fillText(S.boOff>0?`⚡ SENZA CORRENTE ${Math.ceil(S.boOff)} s`:`⚡ BLACKOUT – ritmo ridotto ${Math.ceil(S.boT)} s`,150,118);}
   for(const t of [...S.thieves].sort((a,b)=>b.x-a.x))thief(t);
@@ -644,7 +649,7 @@ function renderShop(){
     g.appendChild(card('Torretta sul cancello',l2,u.length+1,cur2,nx2,'Spara a chi si avvicina al cancello e a chi lo salta, e rinforza il cancello. Funziona solo finché il cancello è in piedi.',l2===0?T.turret2.cost:(u[l2-1]||{}).c,()=>{if(S.lvl.t2===0){S.lvl.t2=1;S.gateHp+=T.gate.t2hp;}else{S.gateHp+=u[S.lvl.t2-1].hp;S.lvl.t2++;}}));
   }else if(tab==='torretta'){
     const a=S.lvl.dmg,r=S.lvl.rate,g2=S.lvl.range;
-    g.appendChild(card('Potenza colpi',a,4,`danno ×${T.turret.dmg[a]}`,a<4&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
+    g.appendChild(card('Potenza colpi',a,T.turret.dmg.length-1,`danno ×${T.turret.dmg[a]}`,a<T.turret.dmg.length-1&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
     g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
     const sp=S.lvl.sp,spd=i=>`colpisce come ${T.special.dmg[i]} colpi della torretta, raggio ${T.special.radius[i]} px · consuma come ${T.special.energy[i]} colpi`;g.appendChild(card('Colpo speciale',sp,3,spd(sp),sp<3&&spd(sp+1),'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
     const rl=v=>HOUSE_R+v>=W?'tutto il tragitto':`${v} px dalla casa`;
