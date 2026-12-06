@@ -171,13 +171,13 @@ const T={
     overheatEvery:8, overheatStop:3}
 };
 // ===================== SUONI (generati, nessun file) =====================
-const SND=(()=>{let ac=null,master=null,rev=null,fx=null,mbus=null,on=true;try{on=localStorage.getItem('sunserSuoni')!=='off'}catch(e){}
+const SND=(()=>{const MUSV=1,MB={giorno:3,notte:3.6,inverno:3.4,estate:5};let ac=null,master=null,rev=null,fx=null,mbus=null,on=true;try{on=localStorage.getItem('sunserSuoni')!=='off'}catch(e){}
   function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);
     // riverbero leggero (risposta all'impulso generata) per suoni e musica
     const len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
     rev=ac.createConvolver();rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.3;rev.connect(wet);wet.connect(master);
     fx=ac.createGain();fx.connect(master);fx.connect(rev);
-    mbus=ac.createGain();mbus.gain.value=.22;mbus.connect(master);const ms=ac.createGain();ms.gain.value=.6;mbus.connect(ms);ms.connect(rev);}catch(e){return null}}if(ac.state==='suspended')ac.resume();return ac}
+    mbus=ac.createGain();mbus.gain.value=MUSV;mbus.connect(master);const ms=ac.createGain();ms.gain.value=.6;mbus.connect(ms);ms.connect(rev);}catch(e){return null}}if(ac.state==='suspended')ac.resume();return ac}
   function noise(d){const a=ctx(),b=a.createBuffer(1,Math.max(1,a.sampleRate*d),a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const n=a.createBufferSource();n.buffer=b;return n}
   function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
   function tone(type,f0,f1,dur,peak,delay){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.02,peak,dur);o.connect(g);g.connect(fx);o.start(t);o.stop(t+dur+.05)}
@@ -190,24 +190,44 @@ const SND=(()=>{let ac=null,master=null,rev=null,fx=null,mbus=null,on=true;try{o
     inverno(){hiss(2.6,300,900,2,.25,0,.8);hiss(2.6,700,250,3,.15,.6,.8)},
     estate(){tone('sine',220,230,2,.12);tone('sine',333,320,2,.08,.2);hiss(2,2500,3500,4,.06,0,.6)}
   };
-  // ---- musica di sottofondo continua: cambia con giorno, notte, inverno, estate ----
+  // ---- musica di sottofondo continua: 4 atmosfere ben diverse (giorno, notte, inverno, estate) ----
+  // passo = mezzo battito; ogni accordo dura 16 passi (8 battiti); al cambio di atmosfera la musica vecchia sfuma in 1,5 s
   const MO={
-    giorno:{bpm:92,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],arp:'triangle',every:1,av:.05,pv:.03,up:12,cut:1400},
-    notte:{bpm:66,prog:[[57,60,64],[53,57,60],[48,52,55],[52,56,59]],arp:'sine',every:2,av:.05,pv:.035,up:12,cut:700},
-    inverno:{bpm:60,prog:[[62,65,69],[58,62,65],[53,57,60],[60,64,67]],arp:'sine',every:2,av:.04,pv:.028,up:24,cut:900,bell:true},
-    estate:{bpm:100,prog:[[53,57,60,64],[55,59,62],[52,55,59],[57,60,64]],arp:'triangle',every:1,av:.045,pv:.03,up:12,cut:1800}
+    giorno:{bpm:104,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]]},
+    notte:{bpm:58,prog:[[57,60,64],[53,57,60],[50,53,57],[52,56,59]]},
+    inverno:{bpm:54,prog:[[62,65,69],[58,62,65],[55,58,62],[57,61,64]]},
+    estate:{bpm:86,prog:[[53,57,60,64],[55,59,62,65],[52,55,59,62],[57,60,64,67]]}
   };
-  const mf=m=>440*Math.pow(2,(m-69)/12);let mu={next:0,step:0,mood:'giorno'};
-  function note(type,m,t,dur,vol,att,cut){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type=type;o.frequency.value=mf(m);f.type='lowpass';f.frequency.value=cut||2000;
-    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(f);f.connect(g);g.connect(mbus);o.start(t);o.stop(t+dur+.05)}
-  function beat(t){const M=MO[mu.mood],b=mu.step%32,ch=M.prog[Math.floor(b/8)],bt=60/M.bpm;
-    if(b%8===0){ch.forEach(m=>{note('triangle',m,t,bt*8.4,M.pv,bt*2,M.cut);note('sine',m+.07,t,bt*8.4,M.pv*.7,bt*2,M.cut)});note('sine',ch[0]-24,t,bt*7.5,M.pv*1.6,.3,400);}
-    if(b%M.every===0){const k=Math.floor(b/M.every);if(M.bell?k%2===0:Math.random()>.15){const m=ch[k%ch.length]+M.up+(Math.random()<.15?12:0);note(M.arp,m,t,M.bell?bt*3:bt*1.6,M.av,.01,M.cut*2.5);}}}
+  const mf=m=>440*Math.pow(2,(m-69)/12);let mu={next:0,step:0,mood:'giorno'},live=[];
+  function note(type,m,t,dur,vol,att,cut,trem){vol*=MB[mu.mood];const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type=type;o.frequency.value=typeof m==='number'&&m<200?mf(m):m;f.type='lowpass';f.frequency.value=cut||2000;
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    let out=g;if(trem){const l=ac.createOscillator(),lg=ac.createGain(),tg=ac.createGain();l.frequency.value=trem;lg.gain.value=.5;tg.gain.value=.5;l.connect(lg);lg.connect(tg.gain);g.connect(tg);out=tg;l.start(t);l.stop(t+dur+.05);}
+    o.connect(f);f.connect(g);out.connect(mbus);o.start(t);o.stop(t+dur+.05);live.push({g,o,end:t+dur});}
+  function perc(t,freq,q,dur,vol){vol*=MB[mu.mood];const n=noise(dur+.05),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;env(g,t,.003,vol,dur);n.connect(f);f.connect(g);g.connect(mbus);n.start(t);n.stop(t+dur+.05);}
+  function step(t){const M=MO[mu.mood],h=mu.step%64,c=M.prog[Math.floor(h/16)],i=h%16,bt=60/M.bpm,hb=bt/2,md=mu.mood;
+    if(md==='giorno'){ // allegra: pad chiaro, basso a pizzico, arpeggio veloce, charleston leggero
+      if(i===0)c.forEach(m=>note('triangle',m,t,bt*8.2,.022,bt,1500));
+      if(i%8===0)note('sine',c[0]-24,t,bt*1.2,.09,.01,500);if(i%8===4)note('sine',c[2]-24,t,bt*.8,.06,.01,500);
+      const ar=[0,1,2,1,0,2,1,2],m=c[ar[i%8]]+12+(i%8===6?12:0);note('triangle',m,t,hb*1.3,.035,.005,4200);
+      if(i%2===1)perc(t,8000,1.5,.04,.05);}
+    else if(md==='notte'){ // calma e scura: pad cupo, poche note gravi, nessuna percussione
+      if(i===0){c.forEach(m=>note('sine',m-12,t,bt*8.4,.03,bt*2,450));note('triangle',c[0]-12,t,bt*8.4,.015,bt*2,350);}
+      if(i===0||i===6||i===10)note('sine',c[(i/2)%c.length|0]+(i===10?12:0),t,bt*2.5,.035,.02,900);}
+    else if(md==='inverno'){ // gelida e rada: aria sottile, campanelle acute casuali, vento
+      if(i===0){c.forEach(m=>note('sine',m,t,bt*8.4,.012,bt*3,700));perc(t,500,.7,bt*7,.03);}
+      if(i%2===0&&Math.random()<.45){const m=c[Math.floor(Math.random()*c.length)]+24+(Math.random()<.3?12:0);note('sine',m,t,bt*3,.03,.004,8000);note('sine',mf(m)*2.76,t,bt*1.2,.008,.004,9000);}}
+    else{ // estate: calda e ritmata, pad con tremolo, marimba sincopata, shaker
+      if(i===0)c.forEach(m=>note('triangle',m,t,bt*8.2,.02,bt,1700,5));
+      if([0,3,4,6,10,11,14].includes(i))note('sine',c[(i*3)%c.length]+12,t,hb*1.1,.05,.003,3000);
+      if(i%4===0)note('sine',c[0]-24,t,bt*.9,.08,.01,400);
+      perc(t,5200,2,.03,i%2?.02:.012);}}
+  function fadeAll(){const now=ac.currentTime;live.forEach(v=>{try{v.g.gain.cancelScheduledValues(now);v.g.gain.setValueAtTime(Math.max(.0001,v.g.gain.value),now);v.g.gain.exponentialRampToValueAtTime(.0001,now+1.5);v.o.stop(now+1.6)}catch(e){}});live=[];}
   function tick(playing,mood){if(!on||!playing||!ac||ac.state!=='running'){mu.next=0;return}
-    const now=ac.currentTime;if(mu.next<now)mu.next=now+.05;
-    while(mu.next<now+.35){if(mu.step%8===0&&MO[mood])mu.mood=mood;beat(mu.next);mu.next+=60/MO[mu.mood].bpm;mu.step++;}}
+    const now=ac.currentTime;live=live.filter(v=>v.end>now);if(mu.next<now)mu.next=now+.05;
+    if(MO[mood]&&mood!==mu.mood){fadeAll();mu.mood=mood;mu.step=0;mu.next=now+.4;}
+    while(mu.next<now+.3){step(mu.next);mu.next+=30/MO[mu.mood].bpm;mu.step++;}}
   return{tick,play(k){if(!on||!P[k])return;try{if(ctx())P[k]()}catch(e){}},unlock(){if(on)ctx()},
-    toggle(){on=!on;try{localStorage.setItem('sunserSuoni',on?'on':'off')}catch(e){}if(on)ctx();if(mbus&&ac)mbus.gain.setTargetAtTime(on?.22:0,ac.currentTime,.05);return on},get on(){return on}};
+    toggle(){on=!on;try{localStorage.setItem('sunserSuoni',on?'on':'off')}catch(e){}if(on)ctx();if(mbus&&ac)mbus.gain.setTargetAtTime(on?MUSV:0,ac.currentTime,.05);return on},get on(){return on}};
 })();
 // ===================== STATO =====================
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
