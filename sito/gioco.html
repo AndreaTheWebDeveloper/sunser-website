@@ -110,6 +110,7 @@ const T={
     base:{hp:3,speed:40,dmg:3,rate:1.0,coins:20,w:26,h:54,col:'#8a8f98'},
     veloce:{hp:2,speed:75,dmg:2.5,rate:0.8,coins:16,w:22,h:48,col:'#6f8fb0'},
     saltatore:{hp:3,speed:50,dmg:4,rate:1.0,coins:28,w:24,h:52,col:'#5f9e7a',jump:true},
+    lanciatore:{hp:3,speed:45,dmg:4,rate:2.2,coins:30,w:24,h:52,col:'#8a6a9c',throws:true},
     scasso:{hp:4,speed:32,dmg:6,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
     capo:{hp:20,speed:28,dmg:14,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
     boss:{hp:60,speed:20,dmg:35,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
@@ -124,7 +125,8 @@ const T={
     range:[560,640,710,780], rangeCost:[0,150,350,700],
     bulletSpeed:700
   },
-  winTurret:{dmg:.5,rate:1.5,energy:.5},
+  throwX:850, // il lanciatore si ferma qui: fuori dalla gittata base (810), dentro quella del primo potenziamento (890)
+  winTurret:{dmg:1,rate:1.5,energy:.5},
   turret2:{cost:3000,range:420,up:[{c:5000,dmg:1.6,range:480,hp:800},{c:8000,dmg:2.3,range:540,hp:1200},{c:10000,dmg:3.2,range:600,hp:1800}]},
   solar:{bonus:[0,.15,.30,.45], cover:[0,.35,.65,.9], cost:[0,150,300,550], sell:[0,2,4,8]},
   energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3, windows:[1,.9,.8,.7,.7]},
@@ -174,7 +176,7 @@ const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},WT=[{x:93,
 let S;
 function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
 function newGame(){
-  S={coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
+  S={stones:[],coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
      lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
@@ -222,7 +224,7 @@ function nextWave(){
   if(!S.weather&&w>=S.nextWeather){S.weather=Math.random()<.5?'inverno':'estate';S.weatherLeft=T.weather.len;S.nextWeather=w+T.weather.len+rnd(T.weather.every[0],T.weather.every[1]);}
   for(let i=0;i<n;i++){
     let t='base';const r=Math.random();
-    if(w>=6&&r<.2)t='scasso';else if(w>=4&&r<.35)t='saltatore';else if(w>=3&&r<.6)t='veloce';
+    if(w>=5&&r<.12)t='lanciatore';else if(w>=6&&r<.2)t='scasso';else if(w>=4&&r<.35)t='saltatore';else if(w>=3&&r<.6)t='veloce';
     list.push(t);
   }
   if(w%5===0)for(let i=0;i<Math.ceil(w/10);i++)list.push('capo');
@@ -235,6 +237,7 @@ function nextWave(){
 }
 function spawn(type,off){
   const b=T.thieves[type],m=1+T.grow.hp*(S.wave-1),dm=1+T.grow.dmg*(S.wave-1);
+  if(type==='lanciatore'&&!S.seenThrow){S.seenThrow=1;flash('Arrivano i lanciatori di pietre! Si fermano lontano e colpiscono le finestre: potenzia la gittata della torretta per raggiungerli.',6);}
   S.thieves.push({...b,type,x:W+20+off,y:0,hp:b.hp*m,max:b.hp*m,dmg:b.dmg*dm,stun:0,atk:0,jumped:false,jt:-1});
 }
 function flash(m,t){S.msg=m;S.msgT=(t||2.2)+8}
@@ -280,8 +283,10 @@ function update(dt){
       if(p>=1){t.jt=-1;t.y=0;t.jumped=true;}continue;
     }
     const beforeGate=t.x>GATE_X;
-    const stopX=(S.gateHp>0&&beforeGate)?GATE_X+14:HOUSE_R;
+    const stopX=t.throws?T.throwX:(S.gateHp>0&&beforeGate)?GATE_X+14:HOUSE_R;
     if(t.stun>0){t.stun-=dt;continue}
+    if(t.throws&&t.x-t.w/2<=stopX){t.atk-=dt;if(t.atk<=0){t.atk=t.rate;const wn=WT[Math.floor(Math.random()*3)];
+      S.stones.push({x0:t.x-8,y0:GROUND-t.h+6,x1:wn.x+rnd(-12,12),y1:wn.y-14+rnd(-10,10),t:0,dur:1.1,d:t.dmg});}continue;}
     if(t.x-t.w/2>stopX){t.x-=t.speed*dt;t.atk=0;}
     else if(t.jump&&!t.jumped&&S.gateHp>0&&beforeGate){t.jt=0;t.jx0=t.x;t.jx1=GATE_X-40;}
     else{t.atk-=dt;if(t.atk<=0){t.atk=t.rate;hitHouse(t.dmg,beforeGate&&S.gateHp>0);}}
@@ -315,6 +320,8 @@ function update(dt){
       if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});for(let i=0;i<6;i++)S.fx.push({x:t.x+(Math.random()-.5)*t.w,y:GROUND-t.h*Math.random(),t:.5,puff:1,r:8+Math.random()*10});}
     }
   }
+  for(const st of S.stones){st.t+=dt;if(st.t>=st.dur){st.done=1;hitHouse(st.d,false);S.fx.push({x:st.x1,y:st.y1,t:.3,puff:1,r:10});}}
+  S.stones=S.stones.filter(st=>!st.done);
   S.bullets=S.bullets.filter(b=>b.life>0&&b.x>-20&&b.x<W+80&&b.y<H&&b.y>-40);
   for(const f of S.fx)f.t-=dt;S.fx=S.fx.filter(f=>f.t>0);
   if(S.weather==='inverno'){if(S.flakes.length<120)S.flakes.push({x:Math.random()*W,y:-5,v:40+Math.random()*50});}
@@ -479,6 +486,7 @@ function gate(){
 const TH={
   base:{shirt:'stripe',hat:'#1d1d1d',pants:'#2f3a4a',bag:true},
   veloce:{shirt:'#3f6fa0',hat:'#c0392b',pants:'#2b2b2b',cap:true},
+  lanciatore:{shirt:'#7a5a8c',hat:'#3a2a48',pants:'#2b2b2b',stone:true},
   saltatore:{shirt:'#3f8a5a',hat:'#2c5e3e',pants:'#2b2b2b',hood:true},
   scasso:{shirt:'#8a6a44',hat:'#1d1d1d',pants:'#3b3226',bar:true},
   capo:{shirt:'#5e3a75',hat:'#1a1a1a',pants:'#1f1f1f',tophat:true,glasses:true},
@@ -506,6 +514,7 @@ function thief(t){
   cx.strokeStyle=k.shirt==='stripe'?'#f2f2f2':k.shirt;cx.lineWidth=5*s;
   const atk=t.atk>0&&t.stun<=0&&!walking?Math.sin(S.time*14)*.8:0;
   cx.beginPath();cx.moveTo(-bw/2+2,-34*s);cx.lineTo(-bw/2-7*s,(-24+atk*6)*s);cx.stroke();
+  if(k.stone){const up=t.atk>t.rate-.35&&!walking;cx.fillStyle='#8d8d8d';cx.beginPath();cx.arc(-bw/2-8*s,(up?-44:-24)*s,4.5*s,0,7);cx.fill();}
   if(k.bar){cx.strokeStyle='#9aa0a6';cx.lineWidth=3*s;cx.beginPath();cx.moveTo(-bw/2-7*s,-24*s);cx.lineTo(-bw/2-18*s,(-36+atk*10)*s);cx.stroke();}
   // testa
   cx.fillStyle='#f0c9a0';cx.beginPath();cx.arc(0,-46*s,8.5*s,0,7);cx.fill();
@@ -528,6 +537,7 @@ function thief(t){
 function bullets(){
   const sol=S.lvl.solar*(isNight()?T.battery.keep[S.lvl.battery]:1);
   const core=sol>=2?'#fff7d6':'#ffe066',outer=sol>=2?'#ff6d00':'#ff9800';
+  for(const st of S.stones){const p=st.t/st.dur,x=st.x0+(st.x1-st.x0)*p,y=st.y0+(st.y1-st.y0)*p-Math.sin(p*Math.PI)*120;cx.fillStyle='#7d7d7d';cx.beginPath();cx.arc(x,y,5,0,7);cx.fill();cx.fillStyle='#a8a8a8';cx.beginPath();cx.arc(x-1.5,y-1.5,2,0,7);cx.fill();}
   for(const b of S.bullets){
     const r=4+S.lvl.dmg*1.2+sol*.6,a=Math.atan2(b.vy,b.vx);
     for(let i=1;i<=4;i++){cx.globalAlpha=.5-i*.1;cx.fillStyle=i<3?outer:'#d84315';cx.beginPath();cx.arc(b.x-Math.cos(a)*i*6,b.y-Math.sin(a)*i*6,r*(1-i*.15),0,7);cx.fill();}
