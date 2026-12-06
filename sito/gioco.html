@@ -119,7 +119,7 @@ const T={
     corazzato:{hp:400,speed:14,dmg:20,rate:1.5,coins:800,w:72,h:112,col:'#6c7a86',noKnock:true},
     demolitore:{hp:715,speed:15,dmg:120,rate:1.5,coins:2500,w:80,h:132,col:'#c46a1a',noKnock:true,gateMul:2},
     implacabile:{hp:1800,speed:14,dmg:220,rate:1.5,coins:5000,w:86,h:142,col:'#2b4a6b',noKnock:true},
-    re:{hp:2600,speed:13,dmg:280,rate:1.5,coins:6000,w:92,h:152,col:'#5a2a7a',noKnock:true}
+    re:{hp:1800,speed:13,dmg:180,rate:1.5,coins:6000,w:92,h:152,col:'#5a2a7a',noKnock:true}
   },
   special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
@@ -130,7 +130,8 @@ const T={
     bulletSpeed:700
   },
   // boss di fine ondata: ondata → tipo. Dalla 40 in poi IL RE DEI LADRI, ogni 5 ondate vita ×1,5 e danno ×1,3
-  bosses:{10:'boss',15:'corazzato',20:'fortissimo',25:'demolitore',30:'tostissimo',35:'implacabile'}, reHp:1.5, reDmg:1.3, paradeGap:15,
+  bosses:{10:'boss',15:'corazzato',20:'fortissimo',25:'demolitore',30:'tostissimo',35:'implacabile'}, reHp:1.3, reDmg:1.15, paradeGap:15,
+  crew:{delay:3,dur:11,walk:2.5,fix:6}, // operai Sunser ogni 5 ondate: attesa, durata totale, camminata, riparazione
   throwX:850, // il lanciatore si ferma qui: fuori dalla gittata base (810), dentro quella del primo potenziamento (890)
   winTurret:{dmg:1,rate:1.5,energy:.5,up:[{c:8000,dmg:1.5,rate:1.25,energy:.75},{c:15000,dmg:2,rate:1,energy:1},{c:25000,dmg:3,rate:.8,energy:1.25}]},
   turret2:{cost:3000,range:420,up:[{c:5000,dmg:1.6,range:480,hp:800},{c:8000,dmg:2.3,range:540,hp:1200},{c:10000,dmg:3.2,range:600,hp:1800}]},
@@ -159,7 +160,7 @@ const T={
       {n:'Apribili su misura',f:'Top',r:350,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
   gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35},{n:'Cancello blindato in ferro',hp:8000,c:15000,red:.35}],t2hp:2500,t2red:.15},
-  repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4,gateMaxCost:8000}, lifePerLvl:25, maxRed:.8,
+  repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4,gateMaxCost:5000}, lifePerLvl:25, maxRed:.8,
   blackout:{intro:9,first:11,chance:.35,
     // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
     lv:[{off:6,slow:1,dur:6},{off:3,slow:1.6,dur:6},{off:0,slow:2,dur:6},{off:0,slow:1.33,dur:4}]},
@@ -239,7 +240,8 @@ function nextWave(){
   const par=[],bo=bossOf(w);
   if(bo){
     if(w===25||w===30)par.push({type:bossOf(w-5),w:w-5});
-    else if(w>=35){for(let v=10;v<=Math.min(35,w-5);v+=5)par.push({type:bossOf(v),w:v});if(w>=45)par.push({type:'re',w:w-5});}
+    else if(w>=35){for(let v=10;v<=Math.min(35,w-5);v+=5)par.push({type:bossOf(v),w:w>=40?Math.round((v+w)/2):v}); // dalla 40 i vecchi boss crescono a metà strada verso l'ondata attuale
+     if(w>=45)par.push({type:'re',w:w-5});}
     par.push({type:bo,w});
   }
   S.parade=par;S.paradeT=0;
@@ -273,6 +275,12 @@ function update(dt){
   for(const t of S.thieves)if(t.flash>0)t.flash-=dt;
   // colpo speciale
   S.spCool-=dt;
+  if(S.sky>0)S.sky-=dt;
+  if(S.crew){const c=S.crew,C=T.crew,was=c.t;c.t+=dt;
+    if(was<0&&c.t>=0)flash('Hai subito dei danni, Sunser te li riparerà velocemente! Arrivano i nostri operai al cancello.',4);
+    if(c.t>=C.walk&&c.t<=C.walk+C.fix){S.gateHp=c.from+(gateMax()-c.from)*Math.min(1,(c.t-C.walk)/C.fix);if(Math.random()<.3)S.fx.push({x:GATE_X-30+Math.random()*24,y:GROUND-30-Math.random()*60,t:.3,spark:1});}
+    if(c.t>=C.walk+C.fix&&!c.done){c.done=1;S.gateHp=gateMax();flash('Cancello riparato gratis da Sunser!',2);}
+    if(c.t>=C.walk*2+C.fix)S.crew=null;}
   if(S.sp){const p=S.sp;p.t+=dt;const k=Math.min(1,p.t/p.dur);p.x=p.x0+(p.tx-p.x0)*k;p.y=p.y0+(p.ty-p.y0)*k-Math.sin(k*Math.PI)*140;
     if(k>=1){S.sp=null;explode(p.tx,p.ty);}}
   if(S.overT>0&&Math.random()<.5)S.smoke.push({x:150+Math.random()*20,y:130,t:1.2,r:6+Math.random()*6});
@@ -291,6 +299,7 @@ function update(dt){
       if(S.wave%5===0)ev('ondata-superata',S.wave);
       if(S.wave===20&&!S.won){S.won=true;ev('vittoria',20);S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete${S.bossPaid?` · Boss sconfitto: +${S.bossPaid} 🪙`:''} · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙${S.soldWave?` · Venduti alla rete: ${S.soldWave} 🪙`:''}`,7);
       S.state='pause';S.pauseT=T.wavePause;
+      if(S.wave%5===0&&S.gateHp<gateMax()){S.crew={t:-T.crew.delay,from:S.gateHp};S.pauseT=T.crew.delay+T.crew.dur;}
     }
   }
   // ladri
@@ -353,11 +362,20 @@ function explode(x,y){
     t.hp-=dmg;t.flash=.15;S.fx.push({x:t.x,y:GROUND+t.y-t.h-14,t:.9,dmgTxt:'-'+(Math.round(dmg*10)/10)});if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.special.knock);t.stun=.8;}
     if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});}}}
 }
+function lightning(){
+  const dmg=T.special.dmg[S.lvl.sp]*T.turret.dmg[S.lvl.dmg];S.shake=.5;S.sky=.25;
+  for(const t of [...S.thieves]){
+    const ty=GROUND+t.y-t.h*.5,pts=[];let x=t.x+(Math.random()-.5)*80;for(let y=-10;y<ty;y+=28){pts.push([x,y]);x+=(Math.random()-.5)*36;}pts.push([t.x,ty]);
+    S.fx.push({bolt:pts,t:.45});
+    t.hp-=dmg;t.flash=.2;S.fx.push({x:t.x,y:GROUND+t.y-t.h-14,t:.9,dmgTxt:'-'+(Math.round(dmg*10)/10)});
+    if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});}}
+}
 function fireSpecial(x,y){
   if(!started||shopOpen||S.paused||S.state==='over'||S.spCool>0||S.sp)return;
   const sc=specialCost();if(S.coins<sc){flash('Energia insufficiente per il colpo speciale');return;}
   S.coins-=sc;S.billWave+=sc;S.savedWave+=Math.ceil(specialRaw())-sc;
   y=Math.min(GROUND-10,Math.max(GROUND-120,y));
+  if(S.lvl.sp>=T.special.dmg.length-1){S.spCool=T.special.recharge;lightning();return;} // livello massimo: tempesta di fulmini
   S.sp={x0:T1.x,y0:T1.y,x:T1.x,y:T1.y,tx:x,ty:GROUND-10,t:0,dur:.45+Math.abs(x-T1.x)/1600};S.spCool=T.special.recharge;
 }
 function hitHouse(d,gate){
@@ -480,6 +498,29 @@ function turret(o,ang,mz,small){
   if(hot){cx.fillStyle='rgba(255,80,0,.35)';cx.beginPath();cx.arc(0,0,28,0,7);cx.fill();}
   cx.restore();
 }
+// operaio Sunser: tuta verde, caschetto giallo, chiave inglese
+function worker(x,dir,walk,fix){
+  const ph=walk?Math.sin(S.time*10+x):0,sw=fix?Math.sin(S.time*16)*.9:0;
+  cx.save();cx.translate(x,GROUND);cx.scale(dir,1);
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(0,0,13,4,0,0,7);cx.fill();
+  cx.strokeStyle='#2f4f1a';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.moveTo(-3,-18);cx.lineTo(-3+ph*5,0);cx.moveTo(3,-18);cx.lineTo(3-ph*5,0);cx.stroke();
+  cx.fillStyle='#7ab51d';rr(-9,-40,18,23,4);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 5px system-ui';cx.textAlign='center';cx.fillText('SUNSER',0,-29);
+  cx.strokeStyle='#7ab51d';cx.lineWidth=5;cx.beginPath();cx.moveTo(6,-36);cx.lineTo(15,-28+sw*8);cx.stroke();
+  cx.strokeStyle='#9aa0a6';cx.lineWidth=3;cx.beginPath();cx.moveTo(15,-28+sw*8);cx.lineTo(22,-34+sw*10);cx.stroke();
+  cx.fillStyle='#f0c9a0';cx.beginPath();cx.arc(0,-47,8,0,7);cx.fill();
+  cx.fillStyle='#1d1d1d';cx.fillRect(2,-49,2,2);
+  cx.fillStyle='#f2c200';cx.beginPath();cx.arc(0,-50,9,Math.PI,0);cx.fill();cx.fillRect(-11,-51,22,3);
+  cx.restore();
+}
+function crew(){
+  const c=S.crew;if(!c||c.t<0)return;const C=T.crew,x0=HOUSE_R+20;
+  [GATE_X-34,GATE_X-62].forEach((tx,i)=>{let x,dir=1,walk=false,fix=false;
+    if(c.t<C.walk){x=x0+(tx-x0)*c.t/C.walk;walk=true;}
+    else if(c.t<C.walk+C.fix){x=tx;fix=true;}
+    else{x=tx+(x0-tx)*Math.min(1,(c.t-C.walk-C.fix)/C.walk);dir=-1;walk=true;}
+    worker(x-i*4,dir,walk,fix);});
+}
 function gate(){
   const l=S.lvl.gate,x=GATE_X;
   // recinzione fissa ai lati del cancello
@@ -573,6 +614,8 @@ function bullets(){
 function effects(){
   for(const f of S.fx){const a=Math.min(1,f.t*3);cx.globalAlpha=a;
     if(f.coin){cx.fillStyle='#ffd54a';cx.font='800 18px system-ui';cx.textAlign='center';cx.strokeStyle='rgba(0,0,0,.5)';cx.lineWidth=3;const y=f.y-(.8-f.t)*70;cx.strokeText('+'+f.coin+' 🪙',f.x,y);cx.fillText('+'+f.coin+' 🪙',f.x,y);}
+    else if(f.bolt){cx.strokeStyle='#e3f2ff';cx.lineWidth=4;cx.shadowColor='#8fd3ff';cx.shadowBlur=14;cx.beginPath();f.bolt.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke();cx.lineWidth=1.5;cx.strokeStyle='#fff';cx.stroke();cx.shadowBlur=0;}
+    else if(f.spark){cx.fillStyle='#ffd54a';cx.beginPath();cx.arc(f.x,f.y,2.5,0,7);cx.fill();}
     else if(f.ring){cx.strokeStyle='rgba(255,170,0,.8)';cx.lineWidth=4;cx.beginPath();cx.ellipse(f.x,f.y,f.ring*(1.2-f.t),f.ring*(1.2-f.t)*.35,0,0,7);cx.stroke();}
     else if(f.dmgTxt){cx.fillStyle='#ffab40';cx.font='800 16px system-ui';cx.textAlign='center';cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=3;const y=f.y-(.9-f.t)*40;cx.strokeText(f.dmgTxt,f.x,y);cx.fillText(f.dmgTxt,f.x,y);}
     else if(f.puff){cx.fillStyle='#e8e8e8';cx.beginPath();cx.arc(f.x,f.y-(.5-f.t)*30,f.r*(1.4-f.t),0,7);cx.fill();}
@@ -636,11 +679,13 @@ function draw(){
   sky();ground();
   const rx=HOUSE_R+T.turret.range[S.lvl.range];
   if(rx<W){cx.strokeStyle='rgba(255,255,255,.35)';cx.setLineDash([6,8]);cx.lineWidth=2;cx.beginPath();cx.moveTo(rx,GROUND-150);cx.lineTo(rx,GROUND);cx.stroke();cx.setLineDash([]);}
-  house();turret(T1,S.aim1,S.mz1,false);if(S.lvl.finestre>=4)WT.forEach(o=>turret(o,o.ang||Math.PI*.05,o.mz||0,.42));gate();
+  house();crew();turret(T1,S.aim1,S.mz1,false);if(S.lvl.finestre>=4)WT.forEach(o=>turret(o,o.ang||Math.PI*.05,o.mz||0,.42));gate();
   if(S.boT>0){cx.fillStyle=`rgba(5,10,30,${S.boOff>0?.32+.06*Math.sin(S.time*25):.18})`;cx.fillRect(0,0,W,H);
     cx.fillStyle='#ffeb3b';cx.font='800 15px system-ui';cx.textAlign='center';cx.fillText(S.boOff>0?`⚡ SENZA CORRENTE ${Math.ceil(S.boOff)} s`:`⚡ BLACKOUT – ritmo ridotto ${Math.ceil(S.boT)} s`,150,118);}
   for(const t of [...S.thieves].sort((a,b)=>b.x-a.x))thief(t);
-  bullets();effects();cx.restore();hud();
+  bullets();effects();cx.restore();
+  if(S.sky>0){cx.fillStyle=`rgba(230,242,255,${Math.min(.7,S.sky*2.8)})`;cx.fillRect(0,0,W,H);}
+  hud();
 }
 // ===================== LOOP =====================
 let last=0,shopOpen=false,started=false;
@@ -685,7 +730,7 @@ function renderShop(){
     const a=S.lvl.dmg,r=S.lvl.rate,g2=S.lvl.range;
     g.appendChild(card('Potenza colpi',a,T.turret.dmg.length-1,`danno ×${T.turret.dmg[a]}`,a<T.turret.dmg.length-1&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
     g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
-    const sp=S.lvl.sp,spd=i=>`colpisce come ${T.special.dmg[i]} colpi della torretta, raggio ${T.special.radius[i]} px · consuma come ${T.special.energy[i]} colpi`;g.appendChild(card('Colpo speciale',sp,3,spd(sp),sp<3&&spd(sp+1),'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
+    const sp=S.lvl.sp,spd=i=>i===T.special.dmg.length-1?`⚡ TEMPESTA DI FULMINI: colpisce TUTTI i ladri sulla mappa come ${T.special.dmg[i]} colpi della torretta · consuma come ${T.special.energy[i]} colpi`:`colpisce come ${T.special.dmg[i]} colpi della torretta, raggio ${T.special.radius[i]} px · consuma come ${T.special.energy[i]} colpi`;g.appendChild(card('Colpo speciale',sp,3,spd(sp),sp<3&&spd(sp+1),'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
     {const u=T.winTurret.up,l=S.lvl.wt,st=v=>`danno ×${v.dmg} · un colpo ogni ${v.rate}× la torretta · energia ×${v.energy}`;
      if(S.lvl.finestre>=4)g.appendChild(card('Armi delle finestre',l,u.length,st(l?u[l-1]:T.winTurret),l<u.length&&st(u[l]),'Potenzia le tre torrette delle Finestre armate: colpi più forti e più frequenti. Consumano più energia.',l<u.length&&u[l].c,()=>S.lvl.wt++));
      else{const d=document.createElement('div');d.className='card';d.innerHTML='<span class="lvl">Armi delle finestre</span><div class="now">Si sblocca con le <b>Finestre armate</b> (Casa → Finestre, livello 5).</div>';g.appendChild(d);}}
