@@ -160,7 +160,7 @@ const T={
       {n:'Fisse',f:'Comfort',r:170,red:.12,c:150,d:'Grate in ferro fisse: la prima vera barriera.'},
       {n:'Apribili su misura',f:'Top',r:350,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
-  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35},{n:'Cancello blindato in ferro',hp:8000,c:15000,red:.35}],t2hp:2500,t2red:.15},
+  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35},{n:'Cancello blindato in ferro',hp:8000,c:15000,red:.35},{n:'Cancello fortezza',hp:16000,c:70000,red:.4,tall:true}],t2hp:2500,t2red:.15},
   repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4,gateMaxCost:5000}, lifePerLvl:25, maxRed:.8,
   blackout:{intro:9,first:11,chance:.35,
     // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
@@ -171,12 +171,17 @@ const T={
     overheatEvery:8, overheatStop:3}
 };
 // ===================== SUONI (generati, nessun file) =====================
-const SND=(()=>{let ac=null,master=null,on=true;try{on=localStorage.getItem('sunserSuoni')!=='off'}catch(e){}
-  function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);}catch(e){return null}}if(ac.state==='suspended')ac.resume();return ac}
+const SND=(()=>{let ac=null,master=null,rev=null,fx=null,mbus=null,on=true;try{on=localStorage.getItem('sunserSuoni')!=='off'}catch(e){}
+  function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);
+    // riverbero leggero (risposta all'impulso generata) per suoni e musica
+    const len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
+    rev=ac.createConvolver();rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.3;rev.connect(wet);wet.connect(master);
+    fx=ac.createGain();fx.connect(master);fx.connect(rev);
+    mbus=ac.createGain();mbus.gain.value=.22;mbus.connect(master);const ms=ac.createGain();ms.gain.value=.6;mbus.connect(ms);ms.connect(rev);}catch(e){return null}}if(ac.state==='suspended')ac.resume();return ac}
   function noise(d){const a=ctx(),b=a.createBuffer(1,Math.max(1,a.sampleRate*d),a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const n=a.createBufferSource();n.buffer=b;return n}
   function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
-  function tone(type,f0,f1,dur,peak,delay){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.02,peak,dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
-  function hiss(dur,f0,f1,q,peak,delay,att){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),n=noise(dur+.1),fl=a.createBiquadFilter(),g=a.createGain();fl.type='bandpass';fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,att||.02,peak,dur);n.connect(fl);fl.connect(g);g.connect(master);n.start(t);n.stop(t+dur+.1)}
+  function tone(type,f0,f1,dur,peak,delay){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.02,peak,dur);o.connect(g);g.connect(fx);o.start(t);o.stop(t+dur+.05)}
+  function hiss(dur,f0,f1,q,peak,delay,att){const a=ctx();if(!a)return;const t=a.currentTime+(delay||0),n=noise(dur+.1),fl=a.createBiquadFilter(),g=a.createGain();fl.type='bandpass';fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,att||.02,peak,dur);n.connect(fl);fl.connect(g);g.connect(fx);n.start(t);n.stop(t+dur+.1)}
   const P={
     special(){hiss(.45,500,2500,1.2,.25,0,.15);hiss(.7,900,80,.8,.9,.45);tone('sine',110,40,.6,.6,.45)},
     thunder(){hiss(.12,3000,1500,.7,.9,0);hiss(1.6,400,60,.6,.8,.08,.05);tone('sine',70,35,1.2,.5,.08)},
@@ -185,8 +190,24 @@ const SND=(()=>{let ac=null,master=null,on=true;try{on=localStorage.getItem('sun
     inverno(){hiss(2.6,300,900,2,.25,0,.8);hiss(2.6,700,250,3,.15,.6,.8)},
     estate(){tone('sine',220,230,2,.12);tone('sine',333,320,2,.08,.2);hiss(2,2500,3500,4,.06,0,.6)}
   };
-  return{play(k){if(!on||!P[k])return;try{if(ctx())P[k]()}catch(e){}},unlock(){if(on)ctx()},
-    toggle(){on=!on;try{localStorage.setItem('sunserSuoni',on?'on':'off')}catch(e){}if(on)ctx();return on},get on(){return on}};
+  // ---- musica di sottofondo continua: cambia con giorno, notte, inverno, estate ----
+  const MO={
+    giorno:{bpm:92,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],arp:'triangle',every:1,av:.05,pv:.03,up:12,cut:1400},
+    notte:{bpm:66,prog:[[57,60,64],[53,57,60],[48,52,55],[52,56,59]],arp:'sine',every:2,av:.05,pv:.035,up:12,cut:700},
+    inverno:{bpm:60,prog:[[62,65,69],[58,62,65],[53,57,60],[60,64,67]],arp:'sine',every:2,av:.04,pv:.028,up:24,cut:900,bell:true},
+    estate:{bpm:100,prog:[[53,57,60,64],[55,59,62],[52,55,59],[57,60,64]],arp:'triangle',every:1,av:.045,pv:.03,up:12,cut:1800}
+  };
+  const mf=m=>440*Math.pow(2,(m-69)/12);let mu={next:0,step:0,mood:'giorno'};
+  function note(type,m,t,dur,vol,att,cut){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type=type;o.frequency.value=mf(m);f.type='lowpass';f.frequency.value=cut||2000;
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(f);f.connect(g);g.connect(mbus);o.start(t);o.stop(t+dur+.05)}
+  function beat(t){const M=MO[mu.mood],b=mu.step%32,ch=M.prog[Math.floor(b/8)],bt=60/M.bpm;
+    if(b%8===0){ch.forEach(m=>{note('triangle',m,t,bt*8.4,M.pv,bt*2,M.cut);note('sine',m+.07,t,bt*8.4,M.pv*.7,bt*2,M.cut)});note('sine',ch[0]-24,t,bt*7.5,M.pv*1.6,.3,400);}
+    if(b%M.every===0){const k=Math.floor(b/M.every);if(M.bell?k%2===0:Math.random()>.15){const m=ch[k%ch.length]+M.up+(Math.random()<.15?12:0);note(M.arp,m,t,M.bell?bt*3:bt*1.6,M.av,.01,M.cut*2.5);}}}
+  function tick(playing,mood){if(!on||!playing||!ac||ac.state!=='running'){mu.next=0;return}
+    const now=ac.currentTime;if(mu.next<now)mu.next=now+.05;
+    while(mu.next<now+.35){if(mu.step%8===0&&MO[mood])mu.mood=mood;beat(mu.next);mu.next+=60/MO[mu.mood].bpm;mu.step++;}}
+  return{tick,play(k){if(!on||!P[k])return;try{if(ctx())P[k]()}catch(e){}},unlock(){if(on)ctx()},
+    toggle(){on=!on;try{localStorage.setItem('sunserSuoni',on?'on':'off')}catch(e){}if(on)ctx();if(mbus&&ac)mbus.gain.setTargetAtTime(on?.22:0,ac.currentTime,.05);return on},get on(){return on}};
 })();
 // ===================== STATO =====================
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -198,7 +219,7 @@ const COIN='🪙',CN=h=>String(h).split(COIN).join('<i class="cn"></i>');
  function coin(x,y){const r=fs()*.42,b=cx.textBaseline,cy=b==='middle'?y:b==='top'||b==='hanging'?y+fs()*.5:y-fs()*.36;cx.save();const g=cx.createRadialGradient(x-r*.35,cy-r*.4,r*.1,x,cy,r);g.addColorStop(0,'#fff3b0');g.addColorStop(.45,'#ffd54a');g.addColorStop(1,'#d9a400');cx.fillStyle=g;cx.beginPath();cx.arc(x,cy,r,0,7);cx.fill();cx.lineWidth=Math.max(1,r*.18);cx.strokeStyle='#b8860b';cx.stroke();cx.restore();}
  function draw(fn,s,x,y,isFill,mw){s=String(s);if(!s.includes(COIN))return mw===undefined?fn(s,x,y):fn(s,x,y,mw);const tw=cx.measureText(s).width,a=cx.textAlign;let x0=a==='center'?x-tw/2:(a==='right'||a==='end')?x-tw:x;cx.textAlign='left';const p=s.split(COIN);p.forEach((q,i)=>{if(q)fn(q,x0,y);x0+=m(q).width;if(i<p.length-1){if(isFill)coin(x0+cw()/2,y);x0+=cw();}});cx.textAlign=a;}
  cx.fillText=(s,x,y,mw)=>draw(f,s,x,y,true,mw);cx.strokeText=(s,x,y,mw)=>draw(st,s,x,y,false,mw);})();
-const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},WT=[{x:93,y:300},{x:197,y:300},{x:93,y:416}],T2={x:GATE_X+7,y:GROUND-118};
+const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},WT=[{x:93,y:300},{x:197,y:300},{x:93,y:416}],T2={x:GATE_X+7,y:GROUND-118},T3={x:GATE_X+7,y:GROUND-118,win:1};
 let S;
 function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
 function newGame(){
@@ -334,7 +355,7 @@ function update(dt){
     if(t.throws&&t.x-t.w/2<=stopX){t.atk-=dt;if(t.atk<=0){t.atk=t.rate;const wn=WT[Math.floor(Math.random()*3)];
       S.stones.push({x0:t.x-8,y0:GROUND-t.h+6,x1:wn.x+rnd(-12,12),y1:wn.y-14+rnd(-10,10),t:0,dur:1.1,d:t.dmg});}continue;}
     if(t.x-t.w/2>stopX){t.x-=t.speed*dt;t.atk=0;}
-    else if(t.jump&&!t.jumped&&S.gateHp>0&&beforeGate){t.jt=0;t.jx0=t.x;t.jx1=GATE_X-40;}
+    else if(t.jump&&!t.jumped&&S.gateHp>0&&beforeGate&&!T.gate.lv[S.lvl.gate].tall){t.jt=0;t.jx0=t.x;t.jx1=GATE_X-40;}
     else{t.atk-=dt;if(t.atk<=0){t.atk=t.rate;const ig=beforeGate&&S.gateHp>0;hitHouse(t.dmg*(ig&&t.gateMul?t.gateMul:1),ig);}}
   }
   // estate: surriscaldamento
@@ -358,6 +379,10 @@ function update(dt){
   // torrette sulle finestre (livello 5 "Finestre armate"): valori in T.winTurret, potenziabili (S.lvl.wt)
   if(S.lvl.finestre>=4)WT.forEach((o,i)=>{o.win=1;o.cd=(o.cd||i*.3)-dt;o.mz=(o.mz||0)-dt;
     if(canFire&&o.cd<=0&&shoot(o,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range],wtv('dmg'))){if(!(S.boT>0))payShot(wtv('energy'));o.cd=interval()*wtv('rate')*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}});
+  // seconda torretta del cancello fortezza (stessi valori della torretta sul cancello)
+  T2.y=T.gate.lv[S.lvl.gate].tall?GROUND-224:GROUND-118;
+  if(T.gate.lv[S.lvl.gate].tall&&S.gateHp>0){S.cool3=(S.cool3||0)-dt;T3.mz=(T3.mz||0)-dt;
+    if(canFire&&S.cool3<=0&&shoot(T3,t=>Math.abs(t.x-GATE_X)<t2Range(),t2Dmg())){if(!(S.boT>0))payShot(1+T.energy.t2);S.cool3=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}}
   for(const b of S.bullets){
     b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;const t=b.tg;
     if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
@@ -544,17 +569,20 @@ function crew(){
 function gate(){
   const l=S.lvl.gate,x=GATE_X;
   // recinzione fissa ai lati del cancello
-  cx.fillStyle=['#8c8c8c','#2b2b2b','#1a1a1a'][l];
+  cx.fillStyle=['#8c8c8c','#2b2b2b','#1a1a1a','#1a1a1a','#1a1a1a'][l];
   if(S.gateHp>0){
     const tilt=(1-S.gateHp/gateMax())*.12;
-    cx.save();cx.translate(x+7,GROUND);cx.rotate(tilt);
-    cx.fillStyle=['#8c8c8c','#262626','#151515'][l];cx.fillRect(-12,-104,10,104);cx.fillRect(16,-104,10,104);
+    const tall=T.gate.lv[l].tall;
+    cx.save();cx.translate(x+7,GROUND);cx.rotate(tilt);if(tall)cx.scale(1.15,2.1);
+    cx.fillStyle=['#8c8c8c','#262626','#151515','#101418','#0d1a10'][l];cx.fillRect(-12,-104,10,104);cx.fillRect(16,-104,10,104);
     for(let i=0;i<4;i++)cx.fillRect(-2+i*5,-90,2.5,90);
     cx.fillRect(-12,-92,38,5);cx.fillRect(-12,-40,38,5);
     if(l>=1){cx.beginPath();for(let i=0;i<4;i++){cx.moveTo(-2+i*5-2,-90);cx.lineTo(-2+i*5+1.25,-100);cx.lineTo(-2+i*5+4.5,-90);}cx.fill();}
-    if(l===2){cx.fillStyle='#2f2f2f';cx.fillRect(-10,-36,34,30);cx.fillStyle='#777';for(const [a,b] of [[-6,-32],[20,-32],[-6,-10],[20,-10]]){cx.beginPath();cx.arc(a,b,1.8,0,7);cx.fill();}}
+    if(l>=3){cx.fillStyle=l>=4?'#7ab51d':'#3a4450';cx.fillRect(-12,-66,38,4);cx.fillRect(-12,-18,38,4);}
+    if(l>=2){cx.fillStyle='#2f2f2f';cx.fillRect(-10,-36,34,30);cx.fillStyle='#777';for(const [a,b] of [[-6,-32],[20,-32],[-6,-10],[20,-10]]){cx.beginPath();cx.arc(a,b,1.8,0,7);cx.fill();}}
     cx.restore();
-    bar(x-30,GROUND-128-(S.lvl.t2?28:0),76,10,S.gateHp,gateMax(),'#d6a73c');
+    bar(x-30,(tall?GROUND-236:GROUND-128)-(S.lvl.t2?28:0),76,10,S.gateHp,gateMax(),'#d6a73c');
+    if(tall)turret(T3,T3.ang||Math.PI,T3.mz||0,true);
     if(S.lvl.t2)turret(T2,S.aim2,S.mz2,true);
   }else{
     cx.fillStyle='#555';cx.save();cx.translate(x+20,GROUND-6);cx.rotate(1.35);cx.fillRect(-4,-60,8,60);cx.restore();
@@ -717,6 +745,7 @@ function loop(ts){
   else if(nEl.classList.contains('on')&&!(S.notice>0))nEl.classList.remove('on');
   else if(started&&!shopOpen&&!S.paused&&S.state!=='over'){for(let i=0;i<S.speed;i++)update(dt);}
   if(S)draw();
+  if(S)SND.tick(started&&S.state!=='over'&&!S.winOpen,S.weather||(isNight()?'notte':'giorno'));
   requestAnimationFrame(loop);
 }
 // ===================== NEGOZIO =====================
@@ -742,7 +771,7 @@ function renderShop(){
         ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;S.life+=T.lifePerLvl;}));}
   }else if(tab==='cancello'){
     const l=S.lvl.gate,cur=T.gate.lv[l],nx=T.gate.lv[l+1];
-    g.appendChild(card('Cancello',l,T.gate.lv.length-1,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=gateMax();}));
+    g.appendChild(card('Cancello',l,T.gate.lv.length-1,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}${cur.tall?' · alto il doppio: i saltatori non lo scavalcano · una torretta in più':''}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}${nx.tall?' · alto il doppio: i saltatori non lo scavalcano · una torretta in più':''}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=gateMax();}));
     const l2=S.lvl.t2,u=T.turret2.up,cur2=l2===0?'non montata':l2===1?`montata · danno ×1 · portata ${T.turret2.range} px`:`livello ${l2} · danno ×${u[l2-2].dmg} · portata ${u[l2-2].range} px`;
     const nx2=l2===0?`seconda torretta, portata ${T.turret2.range} px · cancello +${T.gate.t2hp} vita e +${pct(T.gate.t2red)} riduzione danni`:l2<=u.length?`danno ×${u[l2-1].dmg} · portata ${u[l2-1].range} px · cancello +${u[l2-1].hp} vita`:null;
     g.appendChild(card('Torretta sul cancello',l2,u.length+1,cur2,nx2,'Spara a chi si avvicina al cancello e a chi lo salta, e rinforza il cancello. Funziona solo finché il cancello è in piedi.',l2===0?T.turret2.cost:(u[l2-1]||{}).c,()=>{if(S.lvl.t2===0){S.lvl.t2=1;S.gateHp+=T.gate.t2hp;}else{S.gateHp+=u[S.lvl.t2-1].hp;S.lvl.t2++;}}));
@@ -787,6 +816,7 @@ document.getElementById('bSound').textContent=SND.on?'🔊':'🔇';
 document.getElementById('bSound').onclick=e=>{e.target.textContent=SND.toggle()?'🔊':'🔇';};
 document.addEventListener('pointerdown',()=>SND.unlock(),{passive:true});
 document.getElementById('bSpeed').onclick=e=>{if(!S)return;S.speed=S.speed===1?2:S.speed===2?4:1;e.target.textContent='⏩ x'+S.speed;};
+(()=>{const b=document.getElementById('bStart');let n=5;b.disabled=true;b.textContent=`Inizia (${n})`;const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);b.disabled=false;b.textContent='Inizia';}else b.textContent=`Inizia (${n})`;},1000);})();
 document.getElementById('bStart').onclick=()=>{ev('partita-iniziata',1);newGame();started=true;document.getElementById('intro').classList.remove('on');};
 document.getElementById('bAgain').onclick=()=>{ev('partita-iniziata',1);newGame();document.getElementById('over').classList.remove('on');};
 addEventListener('keydown',e=>{if(e.key==='n'||e.key==='N')shopOpen?closeShop():openShop();if(e.key===' '){e.preventDefault();document.getElementById('bPause').click();}});
