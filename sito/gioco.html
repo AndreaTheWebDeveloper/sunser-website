@@ -34,6 +34,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 .shop-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:3px solid #7ab51d;gap:10px;flex-wrap:wrap}
 .shop-head h2{font-size:20px}
 .coins{font-weight:800;color:#ffd54a;font-size:18px}
+.cn{display:inline-block;width:.95em;height:.95em;border-radius:50%;vertical-align:-.12em;background:radial-gradient(circle at 35% 30%,#fff3b0 0 18%,#ffd54a 40%,#d9a400 100%);box-shadow:inset 0 0 0 .09em #b8860b;margin:0 .1em}
 .tabs{display:flex;gap:6px;padding:10px 18px;flex-wrap:wrap}
 .tab{background:#2a2a2a;border:none;color:#ccc;padding:8px 14px;border-radius:999px;font-weight:700;cursor:pointer;font-family:inherit}
 .tab.on{background:#7ab51d;color:#fff}
@@ -113,7 +114,7 @@ const T={
     capo:{hp:20,speed:28,dmg:14,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
     boss:{hp:60,speed:20,dmg:35,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
     fortissimo:{hp:900,speed:16,dmg:75,rate:1.2,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
-    tostissimo:{hp:1250,speed:13,dmg:220,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
+    tostissimo:{hp:1250,speed:13,dmg:180,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
   },
   special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
@@ -147,8 +148,8 @@ const T={
       {n:'Fisse',f:'Comfort',r:90,red:.12,c:150,d:'Grate in ferro fisse: la prima vera barriera.'},
       {n:'Apribili su misura',f:'Top',r:165,red:.24,c:380,d:'Inferriate apribili fatte su misura nella nostra officina.'}]}
   },
-  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35}],t2hp:2500,t2red:.15},
-  repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4}, lifePerLvl:25, maxRed:.8,
+  gate:{lv:[{n:'Cancello base',hp:80,c:0,red:0},{n:'Ferro su misura',hp:400,c:200,red:.2},{n:'Ferro rinforzato',hp:1600,c:450,red:.35},{n:'Ferro blindato',hp:8000,c:15000,red:.35}],t2hp:2500,t2red:.15},
+  repair:{res:1.5,life:3,gate:1.2,perLvl:.2,gatePerLvl:.4,gateMaxCost:8000}, lifePerLvl:25, maxRed:.8,
   blackout:{intro:9,first:11,chance:.35,
     // effetto in base al livello dei pannelli solari: off = torretta spenta, slow = cadenza divisa
     lv:[{off:6,slow:1,dur:6},{off:3,slow:1.6,dur:6},{off:0,slow:2,dur:6},{off:0,slow:1.33,dur:4}]},
@@ -159,6 +160,14 @@ const T={
 };
 // ===================== STATO =====================
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
+// Moneta disegnata (l'emoji 🪙 non si vede bene su alcuni telefoni)
+const COIN='🪙',CN=h=>String(h).split(COIN).join('<i class="cn"></i>');
+(()=>{const f=cx.fillText.bind(cx),st=cx.strokeText.bind(cx),m=cx.measureText.bind(cx);
+ const fs=()=>{const r=/(\d+(?:\.\d+)?)px/.exec(cx.font);return r?+r[1]:14},cw=()=>fs()*1.05;
+ cx.measureText=s=>{s=String(s);if(!s.includes(COIN))return m(s);const p=s.split(COIN);let w=0;p.forEach((q,i)=>{w+=m(q).width;if(i<p.length-1)w+=cw()});return{width:w}};
+ function coin(x,y){const r=fs()*.42,b=cx.textBaseline,cy=b==='middle'?y:b==='top'||b==='hanging'?y+fs()*.5:y-fs()*.36;cx.save();const g=cx.createRadialGradient(x-r*.35,cy-r*.4,r*.1,x,cy,r);g.addColorStop(0,'#fff3b0');g.addColorStop(.45,'#ffd54a');g.addColorStop(1,'#d9a400');cx.fillStyle=g;cx.beginPath();cx.arc(x,cy,r,0,7);cx.fill();cx.lineWidth=Math.max(1,r*.18);cx.strokeStyle='#b8860b';cx.stroke();cx.restore();}
+ function draw(fn,s,x,y,isFill,mw){s=String(s);if(!s.includes(COIN))return mw===undefined?fn(s,x,y):fn(s,x,y,mw);const tw=cx.measureText(s).width,a=cx.textAlign;let x0=a==='center'?x-tw/2:(a==='right'||a==='end')?x-tw:x;cx.textAlign='left';const p=s.split(COIN);p.forEach((q,i)=>{if(q)fn(q,x0,y);x0+=m(q).width;if(i<p.length-1){if(isFill)coin(x0+cw()/2,y);x0+=cw();}});cx.textAlign=a;}
+ cx.fillText=(s,x,y,mw)=>draw(f,s,x,y,true,mw);cx.strokeText=(s,x,y,mw)=>draw(st,s,x,y,false,mw);})();
 const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},T2={x:GATE_X+7,y:GROUND-118};
 let S;
 function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
@@ -607,12 +616,12 @@ const pct=v=>Math.round(v*100)+'%';
 function card(title,lvl,max,now,next,desc,cost,onBuy){
   const d=document.createElement('div');d.className='card';
   const pips='<div class="pips">'+Array.from({length:max+1},(_,i)=>`<span class="pip ${i<=lvl?'f':''}"></span>`).join('')+'</div>';
-  d.innerHTML=`<span class="lvl">${title}</span>${pips}<div class="now">Ora: ${now}</div>${next?`<div class="next">Prossimo: <b>${next}</b></div>`:'<div class="next"><b>Livello massimo</b></div>'}<div class="desc">${desc||''}</div>`;
-  if(next){const b=document.createElement('button');b.className='btn';b.textContent=`Compra · 🪙 ${cost}`;b.disabled=S.coins<cost;b.onclick=()=>{S.coins-=cost;onBuy();renderShop();};d.appendChild(b);}
+  d.innerHTML=CN(`<span class="lvl">${title}</span>${pips}<div class="now">Ora: ${now}</div>${next?`<div class="next">Prossimo: <b>${next}</b></div>`:'<div class="next"><b>Livello massimo</b></div>'}<div class="desc">${desc||''}</div>`);
+  if(next){const b=document.createElement('button');b.className='btn';b.innerHTML=CN(`Compra · 🪙 ${cost}`);b.disabled=S.coins<cost;b.onclick=()=>{S.coins-=cost;onBuy();renderShop();};d.appendChild(b);}
   return d;
 }
 function renderShop(){
-  document.getElementById('sCoins').textContent='🪙 '+S.coins;
+  document.getElementById('sCoins').innerHTML=CN('🪙 '+S.coins);
   const tabs=document.getElementById('tabs');tabs.innerHTML='';
   for(const k in TABS){const b=document.createElement('button');b.className='tab'+(k===tab?' on':'');b.textContent=TABS[k];b.onclick=()=>{tab=k;renderShop()};tabs.appendChild(b);}
   const g=document.getElementById('grid');g.innerHTML='';
@@ -623,7 +632,7 @@ function renderShop(){
         ()=>{const before=maxRes();S.lvl[k]++;S.res+=maxRes()-before;S.life+=T.lifePerLvl;}));}
   }else if(tab==='cancello'){
     const l=S.lvl.gate,cur=T.gate.lv[l],nx=T.gate.lv[l+1];
-    g.appendChild(card('Cancello',l,2,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=gateMax();}));
+    g.appendChild(card('Cancello',l,T.gate.lv.length-1,`${cur.n} · vita ${cur.hp} · riduzione danni ${pct(cur.red)}`,nx&&`${nx.n} · vita ${nx.hp} · riduzione danni ${pct(nx.red)}`,'Prima difesa: finché regge, i ladri non arrivano alla casa (tranne i saltatori).',nx&&nx.c,()=>{S.lvl.gate++;S.gateHp=gateMax();}));
     const l2=S.lvl.t2,u=T.turret2.up,cur2=l2===0?'non montata':l2===1?`montata · danno ×1 · portata ${T.turret2.range} px`:`livello ${l2} · danno ×${u[l2-2].dmg} · portata ${u[l2-2].range} px`;
     const nx2=l2===0?`seconda torretta, portata ${T.turret2.range} px · cancello +${T.gate.t2hp} vita e +${pct(T.gate.t2red)} riduzione danni`:l2<=u.length?`danno ×${u[l2-1].dmg} · portata ${u[l2-1].range} px · cancello +${u[l2-1].hp} vita`:null;
     g.appendChild(card('Torretta sul cancello',l2,u.length+1,cur2,nx2,'Spara a chi si avvicina al cancello e a chi lo salta, e rinforza il cancello. Funziona solo finché il cancello è in piedi.',l2===0?T.turret2.cost:(u[l2-1]||{}).c,()=>{if(S.lvl.t2===0){S.lvl.t2=1;S.gateHp+=T.gate.t2hp;}else{S.gateHp+=u[S.lvl.t2-1].hp;S.lvl.t2++;}}));
@@ -642,9 +651,9 @@ function renderShop(){
     const mul=1+T.repair.perLvl*houseLvls(),gmul=1+T.repair.gatePerLvl*S.lvl.gate+(S.lvl.t2?.5:0);
     const missR=Math.ceil(maxRes()-S.res),costR=Math.ceil(missR*T.repair.res*mul);
     const missL=Math.ceil(maxLife()-S.life),costL=Math.ceil(missL*T.repair.life*mul);
-    const gmax=gateMax(),missG=Math.ceil(gmax-S.gateHp),costG=Math.ceil(missG*T.repair.gate*gmul);
-    const mk=(t,now,miss,cost,fn)=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<span class="lvl">${t}</span><div class="now">${now}</div>`;
-      const b=document.createElement('button');b.className='btn';b.textContent=miss>0?`Ripara · 🪙 ${cost}`:'Integro';b.disabled=miss<=0||S.coins<cost;b.onclick=()=>{S.coins-=cost;fn();renderShop()};d.appendChild(b);return d;};
+    const gmax=gateMax(),missG=Math.ceil(gmax-S.gateHp),costG=Math.min(T.repair.gateMaxCost,Math.ceil(missG*T.repair.gate*gmul));
+    const mk=(t,now,miss,cost,fn)=>{const d=document.createElement('div');d.className='card';d.innerHTML=CN(`<span class="lvl">${t}</span><div class="now">${now}</div>`);
+      const b=document.createElement('button');b.className='btn';b.innerHTML=miss>0?CN(`Ripara · 🪙 ${cost}`):'Integro';b.disabled=miss<=0||S.coins<cost;b.onclick=()=>{S.coins-=cost;fn();renderShop()};d.appendChild(b);return d;};
     g.appendChild(mk('Ripara resistenza casa',`${Math.floor(S.res)} / ${maxRes()} · ${(T.repair.res*mul).toFixed(2)} 🪙 a punto`,missR,costR,()=>S.res=maxRes()));
     g.appendChild(mk('Ripara struttura (vita)',`${Math.floor(S.life)} / ${maxLife()} · ${(T.repair.life*mul).toFixed(2)} 🪙 a punto`,missL,costL,()=>S.life=maxLife()));
     g.appendChild(mk('Ripara cancello',`${Math.floor(S.gateHp)} / ${gmax} · ${(T.repair.gate*gmul).toFixed(2)} 🪙 a punto`,missG,costG,()=>S.gateHp=gmax));
