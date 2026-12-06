@@ -126,7 +126,7 @@ const T={
     bulletSpeed:700
   },
   throwX:850, // il lanciatore si ferma qui: fuori dalla gittata base (810), dentro quella del primo potenziamento (890)
-  winTurret:{dmg:1,rate:1.5,energy:.5},
+  winTurret:{dmg:1,rate:1.5,energy:.5,up:[{c:8000,dmg:1.5,rate:1.25,energy:.75},{c:15000,dmg:2,rate:1,energy:1},{c:25000,dmg:3,rate:.8,energy:1.25}]},
   turret2:{cost:3000,range:420,up:[{c:5000,dmg:1.6,range:480,hp:800},{c:8000,dmg:2.3,range:540,hp:1200},{c:10000,dmg:3.2,range:600,hp:1800}]},
   solar:{bonus:[0,.15,.30,.45], cover:[0,.35,.65,.9], cost:[0,150,300,550], sell:[0,2,4,8]},
   energy:{shot:.15, perDmg:.6, perRate:.4, perRange:.3, t2:.5, winter:.5, slow:3, windows:[1,.9,.8,.7,.7]},
@@ -137,8 +137,8 @@ const T={
       {n:'PVC',f:'Base',r:40,red:0,c:0,d:'Buon isolamento e prezzo contenuto: il punto di partenza.'},
       {n:'PVC Schüco',f:'Comfort',r:110,red:.08,c:150,d:'Profili Schüco in PVC: più robusti e isolanti.'},
       {n:'Alluminio a taglio termico',f:'Premium',r:170,red:.16,c:350,d:'Telaio in alluminio, solido e durevole.'},
-      {n:'Alluminio Schüco',f:'Top',r:240,red:.24,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento. Protegge anche da gelo e caldo estremo.'},
-      {n:'Finestre armate',f:'Top',r:300,red:.24,c:15000,d:'Alluminio Schüco con una torretta su ognuna delle tre finestre: sparano da sole ai ladri vicini alla casa.'}]},
+      {n:'Alluminio Schüco',f:'Top',r:740,red:.24,c:700,d:'Il nostro prodotto di punta: massima resistenza e isolamento. Protegge anche da gelo e caldo estremo.'},
+      {n:'Finestre armate',f:'Top',r:800,red:.24,c:4000,d:'Alluminio Schüco con una torretta su ognuna delle tre finestre: sparano da sole ai ladri vicini alla casa.'}]},
     porta:{nome:'Porta d\'ingresso',lv:[
       {n:'Standard',f:'Base',r:40,red:0,c:0,d:'La porta di partenza.'},
       {n:'Blindata',f:'Premium',r:135,red:.13,c:200,d:'Serratura di sicurezza e struttura rinforzata.'},
@@ -177,7 +177,7 @@ let S;
 function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
 function newGame(){
   S={stones:[],coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
-     lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0},
+     lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0,wt:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
      bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,notice:0,boAt:-1,boT:0,boOff:0,boSlow:1,waveT:0,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[]};
@@ -190,6 +190,7 @@ function t2Dmg(){const u=t2Lv();return u?u.dmg:1}
 function t2Range(){const u=t2Lv();return u?u.range:T.turret2.range}
 function gateMax(){let h=T.gate.lv[S.lvl.gate].hp;if(S.lvl.t2){h+=T.gate.t2hp;for(let i=0;i<S.lvl.t2-1;i++)h+=T.turret2.up[i].hp;}return h}
 function gateRed(){return T.gate.lv[S.lvl.gate].red+(S.lvl.t2?T.gate.t2red:0)}
+function wtv(k){const u=T.winTurret.up[S.lvl.wt-1];return u?u[k]:T.winTurret[k]} // armi delle finestre: valori del livello attuale
 function houseLvls(){let n=0;for(const k in T.elems)n+=S.lvl[k];return n}
 function maxLife(){return T.life+T.lifePerLvl*houseLvls()}
 function baseMaxRes(){let r=0;for(const k in T.elems)r+=T.elems[k].lv[S.lvl[k]].r;return r}
@@ -309,9 +310,9 @@ function update(dt){
   };
   if(canFire&&S.cool<=0&&shoot(T1,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range])){if(!(S.boT>0))payShot();S.cool=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
   if(canFire&&S.lvl.t2&&S.gateHp>0&&S.cool2<=0&&shoot(T2,t=>Math.abs(t.x-GATE_X)<t2Range(),t2Dmg())){if(!(S.boT>0))payShot(1+T.energy.t2);S.cool2=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
-  // torrette sulle finestre (livello 5 "Finestre armate"): metà danno della torretta, cadenza ×1,5, metà energia
+  // torrette sulle finestre (livello 5 "Finestre armate"): valori in T.winTurret, potenziabili (S.lvl.wt)
   if(S.lvl.finestre>=4)WT.forEach((o,i)=>{o.win=1;o.cd=(o.cd||i*.3)-dt;o.mz=(o.mz||0)-dt;
-    if(canFire&&o.cd<=0&&shoot(o,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range],T.winTurret.dmg)){if(!(S.boT>0))payShot(T.winTurret.energy);o.cd=interval()*T.winTurret.rate*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}});
+    if(canFire&&o.cd<=0&&shoot(o,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range],wtv('dmg'))){if(!(S.boT>0))payShot(wtv('energy'));o.cd=interval()*wtv('rate')*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}});
   for(const b of S.bullets){
     b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;const t=b.tg;
     if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
@@ -662,6 +663,9 @@ function renderShop(){
     g.appendChild(card('Potenza colpi',a,T.turret.dmg.length-1,`danno ×${T.turret.dmg[a]}`,a<T.turret.dmg.length-1&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
     g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
     const sp=S.lvl.sp,spd=i=>`colpisce come ${T.special.dmg[i]} colpi della torretta, raggio ${T.special.radius[i]} px · consuma come ${T.special.energy[i]} colpi`;g.appendChild(card('Colpo speciale',sp,3,spd(sp),sp<3&&spd(sp+1),'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
+    {const u=T.winTurret.up,l=S.lvl.wt,st=v=>`danno ×${v.dmg} · un colpo ogni ${v.rate}× la torretta · energia ×${v.energy}`;
+     if(S.lvl.finestre>=4)g.appendChild(card('Armi delle finestre',l,u.length,st(l?u[l-1]:T.winTurret),l<u.length&&st(u[l]),'Potenzia le tre torrette delle Finestre armate: colpi più forti e più frequenti. Consumano più energia.',l<u.length&&u[l].c,()=>S.lvl.wt++));
+     else{const d=document.createElement('div');d.className='card';d.innerHTML='<span class="lvl">Armi delle finestre</span><div class="now">Si sblocca con le <b>Finestre armate</b> (Casa → Finestre, livello 5).</div>';g.appendChild(d);}}
     const rl=v=>HOUSE_R+v>=W?'tutto il tragitto':`${v} px dalla casa`;
     g.appendChild(card('Gittata',g2,3,rl(T.turret.range[g2]),g2<3&&rl(T.turret.range[g2+1]),'La torretta colpisce i ladri più lontano, fino all\'arrivo. Consuma più energia.',T.turret.rangeCost[g2+1],()=>S.lvl.range++));
   }else if(tab==='energia'){
