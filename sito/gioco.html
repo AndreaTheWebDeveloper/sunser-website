@@ -115,7 +115,11 @@ const T={
     capo:{hp:20,speed:28,dmg:14,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
     boss:{hp:60,speed:20,dmg:35,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
     fortissimo:{hp:900,speed:16,dmg:75,rate:1.2,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
-    tostissimo:{hp:1250,speed:13,dmg:180,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true}
+    tostissimo:{hp:1250,speed:13,dmg:180,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true},
+    corazzato:{hp:400,speed:14,dmg:20,rate:1.5,coins:800,w:72,h:112,col:'#6c7a86',noKnock:true},
+    demolitore:{hp:1100,speed:15,dmg:120,rate:1.5,coins:2500,w:80,h:132,col:'#c46a1a',noKnock:true,gateMul:2},
+    implacabile:{hp:1800,speed:14,dmg:220,rate:1.5,coins:5000,w:86,h:142,col:'#2b4a6b',noKnock:true},
+    re:{hp:2600,speed:13,dmg:280,rate:1.5,coins:6000,w:92,h:152,col:'#5a2a7a',noKnock:true}
   },
   special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
@@ -125,6 +129,8 @@ const T={
     range:[560,640,710,780], rangeCost:[0,150,350,700],
     bulletSpeed:700
   },
+  // boss di fine ondata: ondata → tipo. Dalla 40 in poi IL RE DEI LADRI, ogni 5 ondate vita ×1,5 e danno ×1,3
+  bosses:{10:'boss',15:'corazzato',20:'fortissimo',25:'demolitore',30:'tostissimo',35:'implacabile'}, reHp:1.5, reDmg:1.3, paradeGap:15,
   throwX:850, // il lanciatore si ferma qui: fuori dalla gittata base (810), dentro quella del primo potenziamento (890)
   winTurret:{dmg:1,rate:1.5,energy:.5,up:[{c:8000,dmg:1.5,rate:1.25,energy:.75},{c:15000,dmg:2,rate:1,energy:1},{c:25000,dmg:3,rate:.8,energy:1.25}]},
   turret2:{cost:3000,range:420,up:[{c:5000,dmg:1.6,range:480,hp:800},{c:8000,dmg:2.3,range:540,hp:1200},{c:10000,dmg:3.2,range:600,hp:1800}]},
@@ -176,7 +182,7 @@ const W=1000,H=560,GROUND=470,HOUSE_R=250,GATE_X=470,T1={x:150,y:150},WT=[{x:93,
 let S;
 function ev(e,w){try{navigator.sendBeacon('/api/evento',JSON.stringify({e,w}))}catch(x){}}
 function newGame(){
-  S={stones:[],coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
+  S={stones:[],parade:[],coins:30,wave:0,spawnT:0,toSpawn:[],spawned:0,thieves:[],bullets:[],fx:[],flakes:[],
      lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0,wt:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
@@ -229,23 +235,32 @@ function nextWave(){
     list.push(t);
   }
   if(w%5===0)for(let i=0;i<Math.ceil(w/10);i++)list.push('capo');
-  if(w===20)list.push('fortissimo');else if(w===30)list.push('tostissimo');else if(w%10===0)list.push('boss');
-  S.bossBonus=bossBonus(w);S.bossType=list[list.length-1];S.bossPaid=0;S.waveT=0;S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;S.soldWave=0;S.boAt=-1;S.boT=0;
+  // corteo dei boss: il nuovo boss arriva dopo i ladri normali; alle ondate 25-30 con il boss precedente, dalla 35 con tutti i vecchi boss (uno ogni 15 s)
+  const par=[],bo=bossOf(w);
+  if(bo){
+    if(w===25||w===30)par.push({type:bossOf(w-5),w:w-5});
+    else if(w>=35){for(let v=10;v<=Math.min(35,w-5);v+=5)par.push({type:bossOf(v),w:v});if(w>=45)par.push({type:'re',w:w-5});}
+    par.push({type:bo,w});
+  }
+  S.parade=par;S.paradeT=0;
+  S.bossBonus=bossBonus(w);S.bossType=bo||list[list.length-1];S.bossPaid=0;S.waveT=0;S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;S.soldWave=0;S.boAt=-1;S.boT=0;
   if(w===T.blackout.intro)S.notice=10;
   if(w===T.blackout.first||(w>T.blackout.first&&Math.random()<T.blackout.chance))S.boAt=8+Math.random()*20;
   if(S.res>maxRes())S.res=maxRes();
   if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather&&wContinues)flash(`${T.weather[S.weather].nome} continua anche in questa ondata!`,5);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
 }
-function spawn(type,off){
-  const b=T.thieves[type],m=1+T.grow.hp*(S.wave-1),dm=1+T.grow.dmg*(S.wave-1);
+function spawn(type,off,wv){
+  wv=wv||S.wave;const b=T.thieves[type],re=type==='re'?Math.max(0,(wv-40)/5):0;
+  const m=(1+T.grow.hp*(wv-1))*Math.pow(T.reHp,re),dm=(1+T.grow.dmg*(wv-1))*Math.pow(T.reDmg,re);
   if(type==='lanciatore'&&!S.seenThrow){S.seenThrow=1;flash('Arrivano i lanciatori di pietre! Si fermano lontano e colpiscono le finestre: potenzia la gittata della torretta per raggiungerli.',6);}
   S.thieves.push({...b,type,x:W+20+off,y:0,hp:b.hp*m,max:b.hp*m,dmg:b.dmg*dm,stun:0,atk:0,jumped:false,jt:-1});
 }
 function flash(m,t){S.msg=m;S.msgT=(t||2.2)+8}
 // Ricompensa extra per il boss di fine ondata (ogni 5 ondate): 250, 500, 1000, 2000, poi +1000 (3000, 4000…)
+function bossOf(w){if(w%5||w<10)return null;return w>=40?'re':T.bosses[w]}
 function bossBonus(w){if(w%5)return 0;const k=w/5;return k<=4?250*Math.pow(2,k-1):2000+1000*(k-4)}
 function bossKill(t){if(!S.bossBonus||t.type!==S.bossType)return;
-  if(S.thieves.some(o=>o!==t&&o.type===S.bossType)||S.toSpawn.slice(S.spawned).includes(S.bossType))return;
+  if(S.thieves.some(o=>o!==t&&o.type===S.bossType)||S.toSpawn.slice(S.spawned).includes(S.bossType)||(S.parade||[]).some(p=>p.type===S.bossType))return;
   S.coins+=S.bossBonus;S.bossPaid=S.bossBonus;S.fx.push({x:t.x,y:GROUND-t.h-30,t:.8,coin:S.bossBonus});
   flash(`Boss sconfitto! Ricompensa extra +${S.bossBonus} 🪙`,4);S.bossBonus=0;}
 // ===================== LOGICA =====================
@@ -270,7 +285,8 @@ function update(dt){
       for(let i=0;i<g&&S.spawned<S.toSpawn.length;i++)spawn(S.toSpawn[S.spawned++],i*34);
       S.spawnT=T.waveSpawnTime/Math.max(1,S.toSpawn.length/2);
     }
-    if(S.spawned>=S.toSpawn.length&&S.thieves.length===0){
+    if(S.spawned>=S.toSpawn.length&&S.parade.length){S.paradeT-=dt;if(S.paradeT<=0){const p=S.parade.shift();spawn(p.type,0,p.w);S.paradeT=T.paradeGap;}}
+    if(S.spawned>=S.toSpawn.length&&!S.parade.length&&S.thieves.length===0){
       const bonus=20+5*S.wave;S.coins+=bonus;
       if(S.wave%5===0)ev('ondata-superata',S.wave);
       if(S.wave===20&&!S.won){S.won=true;ev('vittoria',20);S.winOpen=true;document.getElementById('wText').textContent=`Ladri fermati: ${S.killed}`;document.getElementById('win').classList.add('on');}flash(`Ondata ${S.wave} superata! +${bonus} monete${S.bossPaid?` · Boss sconfitto: +${S.bossPaid} 🪙`:''} · Bolletta: ${Math.round(S.billWave)} 🪙 · Risparmiati con il sole: ${Math.round(S.savedWave)} 🪙${S.soldWave?` · Venduti alla rete: ${S.soldWave} 🪙`:''}`,7);
@@ -290,7 +306,7 @@ function update(dt){
       S.stones.push({x0:t.x-8,y0:GROUND-t.h+6,x1:wn.x+rnd(-12,12),y1:wn.y-14+rnd(-10,10),t:0,dur:1.1,d:t.dmg});}continue;}
     if(t.x-t.w/2>stopX){t.x-=t.speed*dt;t.atk=0;}
     else if(t.jump&&!t.jumped&&S.gateHp>0&&beforeGate){t.jt=0;t.jx0=t.x;t.jx1=GATE_X-40;}
-    else{t.atk-=dt;if(t.atk<=0){t.atk=t.rate;hitHouse(t.dmg,beforeGate&&S.gateHp>0);}}
+    else{t.atk-=dt;if(t.atk<=0){t.atk=t.rate;const ig=beforeGate&&S.gateHp>0;hitHouse(t.dmg*(ig&&t.gateMul?t.gateMul:1),ig);}}
   }
   // estate: surriscaldamento
   let canFire=!(S.boT>0&&S.boOff>0);
@@ -493,7 +509,11 @@ const TH={
   capo:{shirt:'#5e3a75',hat:'#1a1a1a',pants:'#1f1f1f',tophat:true,glasses:true},
   boss:{shirt:'#2a1f35',hat:'#0e0e0e',pants:'#141414',tophat:true,glasses:true,big:'BOSS'},
   fortissimo:{shirt:'#8b1a1a',hat:'#0e0e0e',pants:'#1a1a1a',tophat:true,glasses:true,big:'IL FORTISSIMO'},
-  tostissimo:{shirt:'#111',hat:'#d4af37',pants:'#000',tophat:true,glasses:true,big:'IL TOSTISSIMO'}
+  tostissimo:{shirt:'#111',hat:'#d4af37',pants:'#000',tophat:true,glasses:true,big:'IL TOSTISSIMO'},
+  corazzato:{shirt:'#6c7a86',hat:'#4a545e',pants:'#2b2f33',armor:true,big:'IL CORAZZATO'},
+  demolitore:{shirt:'#c46a1a',hat:'#f2c200',pants:'#2b2b2b',cap:true,hammer:true,big:'IL DEMOLITORE'},
+  implacabile:{shirt:'#2b4a6b',hat:'#0e0e0e',pants:'#111',tophat:true,glasses:true,big:"L'IMPLACABILE"},
+  re:{shirt:'#5a2a7a',hat:'#d4af37',pants:'#1a1a1a',crown:true,glasses:true,big:'IL RE DEI LADRI'}
 };
 function thief(t){
   const k=TH[t.type],h=t.h,w=t.w,fx=t.x,fy=GROUND+t.y,s=h/54;
@@ -516,6 +536,8 @@ function thief(t){
   const atk=t.atk>0&&t.stun<=0&&!walking?Math.sin(S.time*14)*.8:0;
   cx.beginPath();cx.moveTo(-bw/2+2,-34*s);cx.lineTo(-bw/2-7*s,(-24+atk*6)*s);cx.stroke();
   if(k.stone){const up=t.atk>t.rate-.35&&!walking;cx.fillStyle='#8d8d8d';cx.beginPath();cx.arc(-bw/2-8*s,(up?-44:-24)*s,4.5*s,0,7);cx.fill();}
+  if(k.armor){cx.fillStyle='#9aa5ae';rr(-bw/2-1,-18*s-bh+2*s,bw+2,bh*.55,3*s);cx.fill();cx.fillStyle='#5b6670';for(const xx of [-bw/2+3*s,bw/2-3*s])for(const yy of [-36*s,-30*s]){cx.beginPath();cx.arc(xx,yy,1.3*s,0,7);cx.fill();}}
+  if(k.hammer){cx.strokeStyle='#6b4a2a';cx.lineWidth=3*s;cx.beginPath();cx.moveTo(-bw/2-7*s,-24*s);cx.lineTo(-bw/2-16*s,(-40+atk*12)*s);cx.stroke();cx.fillStyle='#555b62';cx.save();cx.translate(-bw/2-16*s,(-40+atk*12)*s);cx.rotate(.5);cx.fillRect(-7*s,-4*s,14*s,8*s);cx.restore();}
   if(k.bar){cx.strokeStyle='#9aa0a6';cx.lineWidth=3*s;cx.beginPath();cx.moveTo(-bw/2-7*s,-24*s);cx.lineTo(-bw/2-18*s,(-36+atk*10)*s);cx.stroke();}
   // testa
   cx.fillStyle='#f0c9a0';cx.beginPath();cx.arc(0,-46*s,8.5*s,0,7);cx.fill();
@@ -524,7 +546,8 @@ function thief(t){
   if(k.glasses){cx.fillStyle='#000';cx.fillRect(-8*s,-49.5*s,16*s,4*s);}
   // cappello
   cx.fillStyle=k.hat;
-  if(k.tophat){cx.fillRect(-10*s,-56*s,20*s,3*s);cx.fillRect(-7*s,-68*s,14*s,12*s);cx.fillStyle='#b22';cx.fillRect(-7*s,-59*s,14*s,2.5*s);}
+  if(k.crown){cx.beginPath();cx.moveTo(-9*s,-53*s);cx.lineTo(-9*s,-62*s);cx.lineTo(-4.5*s,-57*s);cx.lineTo(0,-64*s);cx.lineTo(4.5*s,-57*s);cx.lineTo(9*s,-62*s);cx.lineTo(9*s,-53*s);cx.closePath();cx.fill();cx.fillStyle='#c62828';cx.beginPath();cx.arc(0,-57*s,1.6*s,0,7);cx.fill();}
+  else if(k.tophat){cx.fillRect(-10*s,-56*s,20*s,3*s);cx.fillRect(-7*s,-68*s,14*s,12*s);cx.fillStyle='#b22';cx.fillRect(-7*s,-59*s,14*s,2.5*s);}
   else if(k.cap){cx.beginPath();cx.arc(0,-52*s,8.5*s,Math.PI,0);cx.fill();cx.fillRect(-14*s,-53*s,8*s,3*s);}
   else if(k.hood){cx.beginPath();cx.arc(0,-47*s,11*s,Math.PI*1.05,Math.PI*-.05);cx.fill();}
   else{cx.beginPath();cx.arc(0,-51*s,8.5*s,Math.PI,0);cx.fill();cx.fillRect(-9*s,-52*s,18*s,3*s);}
