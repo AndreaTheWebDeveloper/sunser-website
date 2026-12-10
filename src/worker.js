@@ -7,7 +7,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/evento') {
-      if (request.method !== 'POST') return new Response(null, { status: 405 });
+      if (request.method !== 'POST') return new Response('Non è una pagina del sito.', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
       let d = {};
       try { d = JSON.parse((await request.text()).slice(0, 500)); } catch (e) {}
       const evento = String(d.e || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);

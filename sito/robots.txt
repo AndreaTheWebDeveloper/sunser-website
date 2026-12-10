@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# indirizzo tecnico del gioco (solo statistiche anonime), non è una pagina
+Disallow: /api/
 
 Sitemap: https://sunser.it/sitemap.xml
