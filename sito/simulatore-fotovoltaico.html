@@ -73,7 +73,7 @@ details.params summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
 </style>
 </head>
 <body>
-<div class="demo"><b>Anteprima non pubblica.</b> I prezzi sono <b>di esempio</b>, da sostituire con il listino Sunser.</div>
+<div class="demo"><b>Anteprima non pubblica.</b> Prezzi indicativi Sunser: fotovoltaico 1.000 €/kWp, batteria 800 €/kWh.</div>
 <header><div class="hwrap"><a class="logo" href="/"><img src="/logo.png" alt="Sunser"/>sunser.it</a><a href="/energia-pulita">← Energia pulita</a></div></header>
 <main>
   <section class="intro">
@@ -155,8 +155,8 @@ details.params summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
       <div class="pgrid">
         <div><label for="pEn">Prezzo dell'energia (€/kWh)</label><input id="pEn" type="number" step="0.01" value="0.27"/></div>
         <div><label for="pRid">Energia ceduta alla rete (€/kWh)</label><input id="pRid" type="number" step="0.01" value="0.10"/></div>
-        <div><label for="pKw">Costo impianto chiavi in mano (€/kWp) <em>esempio</em></label><input id="pKw" type="number" step="50" value="1700"/></div>
-        <div><label for="pBat">Costo batteria (€/kWh) <em>esempio</em></label><input id="pBat" type="number" step="50" value="650"/></div>
+        <div><label for="pKw">Costo impianto fotovoltaico (€/kWp)</label><input id="pKw" type="number" step="50" value="1000"/></div>
+        <div><label for="pBat">Costo batteria (€/kWh di capacità)</label><input id="pBat" type="number" step="50" value="800"/></div>
         <div><label for="pAuto">Autoconsumo senza / con batteria (%)</label><div class="row"><input id="pA0" type="number" value="35"/><input id="pA1" type="number" value="70"/></div></div>
         <div><label for="pInc">Aumento annuo prezzo energia (%)</label><input id="pInc" type="number" step="0.5" value="2"/></div>
       </div>
@@ -259,7 +259,7 @@ function aggiorna(){
     ['Energia usata in casa (autoconsumo)',fmt(auto)+' kWh'],
     ['Energia ceduta alla rete',fmt(ceduta)+' kWh'],
     ['Batteria',bat?batKwh+' kWh':'no'],
-    ['Costo indicativo (prezzi di esempio)',eur(costo)],
+    ['Costo indicativo Sunser',eur(costo)],
     ['Detrazione '+Math.round(det*100)+'% in 10 anni','− '+eur(detr)],
     ['Costo dopo la detrazione',eur(costo-detr)],
     ['Guadagno netto in 25 anni',eur(tot25)]
