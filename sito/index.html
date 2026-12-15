@@ -72,9 +72,8 @@
   "inLanguage": "it-IT"
 }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="stylesheet" href="/fonts/inter.css"/>
 <style>
 /* ===================================================================
    RESET
@@ -1576,22 +1575,27 @@ dialog.site-modal::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(4px)
       <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
     <h2 id="pm-title">Privacy Policy</h2>
-    <span class="modal-date">Aggiornata al 1° gennaio 2026</span>
+    <span class="modal-date">Aggiornata al 15 dicembre 2026</span>
     <h3>1. Titolare del trattamento</h3>
     <p>Sunser S.r.l., Via Enzo Ferrari 91, 00043 Ciampino (Roma) — P.IVA 14431881003 — info@sunser.it</p>
     <h3>2. Dati raccolti</h3>
-    <p>Raccogliamo esclusivamente i dati che l'utente fornisce volontariamente tramite il modulo di contatto: nome, cognome, indirizzo email e numero di telefono (facoltativo). Non raccogliamo dati di navigazione né utilizziamo cookie di profilazione.</p>
+    <p><strong>Modulo di contatto:</strong> i dati che inserisci volontariamente (nome, email, telefono, comune, tipo di lavoro, come ci hai conosciuto, messaggio).</p>
+    <p><strong>Dati tecnici di navigazione:</strong> come ogni sito, il nostro fornitore di hosting Cloudflare riceve l'indirizzo IP e i dati tecnici di ogni richiesta (pagina visitata, browser, data e ora) per far funzionare il sito, proteggerlo da attacchi e produrre statistiche di traffico aggregate e anonime. Sunser non usa questi dati per identificare i visitatori.</p>
+    <p><strong>Simulatore fotovoltaico:</strong> l'indirizzo che scrivi viene inviato al servizio di ricerca di OpenStreetMap (OpenStreetMap Foundation, Regno Unito) solo per trovarlo sulla mappa; la mappa viene caricata dai server di OpenStreetMap, che ricevono il tuo indirizzo IP; le coordinate del tetto vengono inviate al servizio PVGIS della Commissione Europea (Centro Comune di Ricerca) per calcolare la produzione. Sunser non salva né l'indirizzo né le coordinate, e i calcoli restano nel tuo browser.</p>
+    <p><strong>Gioco:</strong> raccogliamo solo eventi anonimi di gioco (per esempio l'ondata raggiunta), senza dati personali.</p>
+    <p>Non usiamo cookie di profilazione né strumenti di tracciamento pubblicitario.</p>
     <h3>3. Finalità e base giuridica</h3>
     <ul>
       <li><strong>Risposta alle richieste di contatto</strong> — art. 6(1)(b) GDPR (esecuzione di misure precontrattuali)</li>
       <li><strong>Adempimento di obblighi legali</strong> — art. 6(1)(c) GDPR</li>
+      <li><strong>Funzionamento e sicurezza del sito, statistiche aggregate, servizio del simulatore richiesto dall'utente</strong> — art. 6(1)(f) GDPR (legittimo interesse) e art. 6(1)(b) GDPR</li>
     </ul>
     <h3>4. Periodo di conservazione</h3>
-    <p>I dati sono conservati per un massimo di 12 mesi dalla ricezione della richiesta, salvo diversi obblighi di legge.</p>
+    <p>I dati del modulo di contatto sono conservati per un massimo di 12 mesi dalla ricezione della richiesta, salvo diversi obblighi di legge o un rapporto contrattuale in corso. I dati tecnici sono conservati da Cloudflare per il tempo strettamente necessario secondo le sue politiche. Indirizzi e coordinate del simulatore non vengono conservati da Sunser.</p>
     <h3>5. Destinatari</h3>
-    <p>I dati non sono ceduti a terzi. Potrebbero essere accessibili ai fornitori di servizi tecnici che operano come responsabili del trattamento ai sensi dell'art. 28 GDPR: hosting del sito (Cloudflare), servizio di posta elettronica (Register.it) e servizio di inoltro del modulo di contatto (Web3Forms), che riceve i dati inseriti nel modulo e li trasmette via email a Sunser S.r.l.</p>
+    <p>I dati non sono ceduti a terzi. Potrebbero essere accessibili ai fornitori di servizi tecnici che operano come responsabili del trattamento ai sensi dell'art. 28 GDPR: hosting del sito (Cloudflare), servizio di posta elettronica (Register.it) servizio di inoltro del modulo di contatto (Web3Forms), che riceve i dati inseriti nel modulo e li trasmette via email a Sunser S.r.l. Per il simulatore fotovoltaico vengono usati inoltre i servizi di OpenStreetMap e PVGIS (Commissione Europea), descritti al punto 2.</p>
     <h3>6. Trasferimento extra-UE</h3>
-    <p>I dati non vengono trasferiti al di fuori dello Spazio Economico Europeo.</p>
+    <p>Alcuni fornitori (in particolare Cloudflare e Web3Forms) possono trattare i dati anche al di fuori dello Spazio Economico Europeo, per esempio negli Stati Uniti; OpenStreetMap Foundation ha sede nel Regno Unito. In questi casi il trasferimento avviene sulla base delle garanzie previste dagli artt. 45–46 GDPR: decisioni di adeguatezza della Commissione Europea (come quella per il Regno Unito o l'EU-US Data Privacy Framework per le aziende aderenti) oppure clausole contrattuali standard.</p>
     <h3>7. I tuoi diritti (artt. 15–22 GDPR)</h3>
     <p>Hai diritto di accesso, rettifica, cancellazione, limitazione del trattamento, portabilità e opposizione. Puoi esercitarli scrivendo a info@sunser.it. Hai inoltre il diritto di proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).</p>
   </div>
@@ -1604,13 +1608,13 @@ dialog.site-modal::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(4px)
       <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
     <h2 id="cm-title">Cookie Policy</h2>
-    <span class="modal-date">Aggiornata al 1° gennaio 2026</span>
+    <span class="modal-date">Aggiornata al 15 dicembre 2026</span>
     <h3>Cookie tecnici</h3>
     <p>Questo sito utilizza esclusivamente cookie tecnici strettamente necessari al corretto funzionamento della navigazione. Non usiamo cookie di profilazione, marketing o analitici di terze parti.</p>
     <h3>Cosa sono i cookie</h3>
     <p>I cookie sono piccoli file di testo salvati nel browser dell'utente. Quelli tecnici sono necessari per ricordare le preferenze di sessione (es. consenso al modulo di contatto) e non richiedono consenso ai sensi del Considerando 30 GDPR e delle Linee Guida Cookie del Garante.</p>
     <h3>Cookie di terze parti</h3>
-    <p>Questo sito non carica script di terze parti che impostano cookie (niente Google Analytics, Facebook Pixel, o simili). Il font Inter viene caricato da Google Fonts tramite connessione HTTPS; Google potrebbe registrare l'IP per finalità di sicurezza come indicato nella propria privacy policy.</p>
+    <p>Questo sito non carica script di terze parti che impostano cookie (niente Google Analytics, Facebook Pixel, o simili). Il carattere tipografico (Inter) è ospitato direttamente su sunser.it: nessuna richiesta viene inviata a Google Fonts. La mappa del simulatore fotovoltaico viene caricata da OpenStreetMap, che non imposta cookie. Il gioco salva nel browser (memoria locale) solo la preferenza audio attiva/disattiva.</p>
     <h3>Gestione dei cookie nel browser</h3>
     <p>Puoi gestire o eliminare i cookie dal tuo browser in qualsiasi momento:</p>
     <ul>
