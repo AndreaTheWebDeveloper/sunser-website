@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Simulatore fotovoltaico (anteprima) | Sunser Ciampino</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root{--accent:#7ab51d;--accent-d:#5f8f12;--dark:#1e1e1e;--text:#1a1a1a;--muted:#6b7280;--border:#e8e7e5;--surface:#f8f7f5;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--surface);line-height:1.55}
+a{color:var(--accent-d)}
+.demo{background:#fff4d6;border-bottom:1px solid #f0d58a;color:#6b5200;font-size:.85rem;padding:8px 16px;text-align:center}
+header{background:#252525;color:#fff}
+.hwrap{max-width:1100px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hwrap a{color:#fff;text-decoration:none;font-weight:600;font-size:.9rem}
+.logo{display:flex;align-items:center;gap:10px}.logo img{height:38px;background:#fff;border-radius:8px;padding:3px}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+.intro .label{color:var(--accent-d);font-weight:700;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+.intro h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:6px 0 10px;letter-spacing:-.02em}
+.intro p{color:var(--muted);max-width:720px;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.card h2{font-size:1.05rem;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.card h2 .n{background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;flex:none}
+.card .hint{color:var(--muted);font-size:.85rem;margin:0 0 14px}
+label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 6px}
+input[type=text],input[type=number],select{width:100%;padding:11px 12px;border:1px solid #d6d5d2;border-radius:10px;font:inherit;font-size:16px;background:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--accent-d)}.btn.dark{background:var(--dark)}.btn:disabled{opacity:.5;cursor:default}
+#map{height:300px;border-radius:12px;margin-top:12px;border:1px solid var(--border);z-index:0}
+.found{font-size:.82rem;color:var(--muted);margin-top:8px;min-height:1.2em}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:520px){.opts{grid-template-columns:repeat(2,1fr)}}
+.opt input{position:absolute;opacity:0}
+.opt span{display:block;text-align:center;border:1px solid #d6d5d2;border-radius:10px;padding:10px 6px;font-size:.85rem;cursor:pointer;background:#fff}
+.opt input:checked+span{border-color:var(--accent);background:#f1f8e6;font-weight:700}
+.opt input:focus-visible+span{outline:2px solid var(--accent)}
+.toggle{display:flex;gap:8px}
+.res{margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:1.5rem;color:var(--accent-d);letter-spacing:-.02em;line-height:1.15}
+.kpi span{font-size:.78rem;color:var(--muted)}
+.kpi.big{background:var(--dark);color:#fff}.kpi.big b{color:#b8e06a}.kpi.big span{color:#c9c9c9}
+.slider{margin:6px 0 4px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar i{display:block;width:100%;background:linear-gradient(180deg,#9ccf45,var(--accent));border-radius:6px 6px 0 0}
+.bar small{font-size:.68rem;color:var(--muted);margin-top:4px}
+table.det{width:100%;border-collapse:collapse;font-size:.88rem}
+table.det td{padding:7px 0;border-top:1px solid var(--border)}table.det td:last-child{text-align:right;font-weight:600}
+details.params{margin-top:14px;font-size:.88rem}
+details.params summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+@media(max-width:520px){.pgrid{grid-template-columns:1fr}}
+.note{font-size:.78rem;color:var(--muted);margin-top:14px}
+.err{color:#b42318;font-size:.85rem;margin-top:8px}
+.cta{margin-top:22px;background:#fff;border:2px solid var(--accent);border-radius:var(--r);padding:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.cta p{margin:0;font-weight:600}
+.hidden{display:none}
+.spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="demo"><b>Anteprima non pubblica.</b> I prezzi sono <b>di esempio</b>, da sostituire con il listino Sunser.</div>
+<header><div class="hwrap"><a class="logo" href="/"><img src="/logo.png" alt="Sunser"/>sunser.it</a><a href="/energia-pulita">← Energia pulita</a></div></header>
+<main>
+  <section class="intro">
+    <span class="label">Simulatore fotovoltaico</span>
+    <h1>Quanto produce il fotovoltaico sul tuo tetto, e in quanti anni si ripaga?</h1>
+    <p>Tre passaggi, meno di un minuto. La produzione è calcolata con i dati solari satellitari di <b>PVGIS</b>, il sistema della Commissione Europea, per il punto esatto della tua casa.</p>
+  </section>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="n">1</span>Dov'è la casa?</h2>
+      <p class="hint">Scrivi l'indirizzo, oppure tocca la mappa per spostare il segnaposto sul tetto.</p>
+      <div class="row"><input id="addr" type="text" placeholder="Es. Via Appia Nuova 100, Ciampino" autocomplete="street-address"/><button class="btn dark" id="bFind" style="flex:none">Cerca</button></div>
+      <div id="map" role="application" aria-label="Mappa per scegliere la casa"></div>
+      <div class="found" id="found">Segnaposto su Ciampino: spostalo sulla tua casa.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>Com'è il tetto?</h2>
+      <p class="hint">Bastano dati indicativi: li verifichiamo al sopralluogo.</p>
+      <label>Tipo di tetto</label>
+      <div class="opts" style="grid-template-columns:repeat(2,1fr)">
+        <label class="opt"><input type="radio" name="tipo" value="falda" checked/><span>A falde (inclinato)</span></label>
+        <label class="opt"><input type="radio" name="tipo" value="piano"/><span>Piano (terrazzo)</span></label>
+      </div>
+      <label id="lOr">Verso dove guarda la falda migliore?</label>
+      <div class="opts" id="orient">
+        <label class="opt"><input type="radio" name="or" value="0" checked/><span>Sud</span></label>
+        <label class="opt"><input type="radio" name="or" value="-45"/><span>Sud-Est</span></label>
+        <label class="opt"><input type="radio" name="or" value="45"/><span>Sud-Ovest</span></label>
+        <label class="opt"><input type="radio" name="or" value="eo"/><span>Est-Ovest</span></label>
+      </div>
+      <label for="area">Superficie libera del tetto (m²)</label>
+      <input id="area" type="number" min="5" max="400" step="1" value="40" inputmode="numeric"/>
+
+      <h2 style="margin-top:22px"><span class="n">3</span>Quanto consumi?</h2>
+      <label>Indica la bolletta della luce</label>
+      <div class="toggle opts" style="grid-template-columns:1fr 1fr">
+        <label class="opt"><input type="radio" name="cm" value="euro" checked/><span>€ al mese</span></label>
+        <label class="opt"><input type="radio" name="cm" value="kwh"/><span>kWh all'anno</span></label>
+      </div>
+      <input id="cons" type="number" min="10" max="50000" step="1" value="90" inputmode="numeric" style="margin-top:8px" aria-label="Consumo"/>
+      <label>Batteria di accumulo</label>
+      <div class="opts" style="grid-template-columns:1fr 1fr">
+        <label class="opt"><input type="radio" name="bat" value="1" checked/><span>Sì, voglio la batteria</span></label>
+        <label class="opt"><input type="radio" name="bat" value="0"/><span>No</span></label>
+      </div>
+      <label>Detrazione fiscale</label>
+      <div class="opts" style="grid-template-columns:1fr 1fr">
+        <label class="opt"><input type="radio" name="det" value="0.5" checked/><span>Prima casa (50%)</span></label>
+        <label class="opt"><input type="radio" name="det" value="0.36"/><span>Altra casa (36%)</span></label>
+      </div>
+      <div style="margin-top:18px"><button class="btn" id="bCalc">Calcola</button></div>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+
+  <section class="card res hidden" id="res">
+    <h2>Il tuo impianto stimato</h2>
+    <p class="hint" id="resSub"></p>
+    <div class="slider"><label for="kwp" style="margin-top:4px">Potenza dell'impianto: <b id="kwpL"></b> <span style="font-weight:400;color:var(--muted)" id="kwpH"></span></label><input id="kwp" type="range" min="1" max="10" step="0.5"/></div>
+    <div class="kpis">
+      <div class="kpi"><b id="kPan"></b><span>pannelli da 430 W</span></div>
+      <div class="kpi"><b id="kProd"></b><span>kWh prodotti in un anno</span></div>
+      <div class="kpi"><b id="kSav"></b><span>risparmio stimato il primo anno</span></div>
+      <div class="kpi big"><b id="kPay"></b><span>per rientrare dell'investimento</span></div>
+    </div>
+    <div class="grid">
+      <div>
+        <b style="font-size:.9rem">Produzione mese per mese (kWh)</b>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div>
+        <table class="det" id="det"></table>
+      </div>
+    </div>
+    <details class="params">
+      <summary>Parametri usati nel calcolo (modificabili)</summary>
+      <div class="pgrid">
+        <div><label for="pEn">Prezzo dell'energia (€/kWh)</label><input id="pEn" type="number" step="0.01" value="0.27"/></div>
+        <div><label for="pRid">Energia ceduta alla rete (€/kWh)</label><input id="pRid" type="number" step="0.01" value="0.10"/></div>
+        <div><label for="pKw">Costo impianto chiavi in mano (€/kWp) <em>esempio</em></label><input id="pKw" type="number" step="50" value="1700"/></div>
+        <div><label for="pBat">Costo batteria (€/kWh) <em>esempio</em></label><input id="pBat" type="number" step="50" value="650"/></div>
+        <div><label for="pAuto">Autoconsumo senza / con batteria (%)</label><div class="row"><input id="pA0" type="number" value="35"/><input id="pA1" type="number" value="70"/></div></div>
+        <div><label for="pInc">Aumento annuo prezzo energia (%)</label><input id="pInc" type="number" step="0.5" value="2"/></div>
+      </div>
+    </details>
+    <p class="note" id="src"></p>
+    <p class="note">Stima indicativa, non è un preventivo. Il dimensionamento vero, le ombre di camini e alberi, i vincoli del tetto e le pratiche li verifichiamo al sopralluogo gratuito. La detrazione è ripartita in 10 anni e dipende dalla tua situazione fiscale: chiedi conferma al tuo commercialista.</p>
+  </section>
+
+  <div class="cta hidden" id="cta"><p>Vuoi il preventivo vero, con il sopralluogo gratuito di un nostro tecnico?</p><a class="btn" href="/#contatti">Prenota il sopralluogo</a></div>
+</main>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), val=n=>document.querySelector(`input[name="${n}"]:checked`).value;
+const fmt=(n,d=0)=>n.toLocaleString('it-IT',{maximumFractionDigits:d,minimumFractionDigits:d});
+const eur=n=>'€ '+fmt(Math.round(n/10)*10);
+const MESI=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+// Ripartizione mensile tipica a Roma, usata solo se PVGIS non risponde
+const QUOTA=[.045,.058,.083,.095,.11,.115,.123,.113,.088,.07,.05,.041];
+
+// ---- mappa ----
+let pos={lat:41.7934,lon:12.6015};
+const map=L.map('map',{scrollWheelZoom:false}).setView([pos.lat,pos.lon],15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+const mk=L.marker([pos.lat,pos.lon],{draggable:true}).addTo(map);
+const setPos=(lat,lon,txt)=>{pos={lat,lon};mk.setLatLng([lat,lon]);$('found').textContent=txt||`Punto scelto: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;};
+map.on('click',e=>setPos(e.latlng.lat,e.latlng.lng));
+mk.on('dragend',()=>{const p=mk.getLatLng();setPos(p.lat,p.lng);});
+async function find(){
+  const q=$('addr').value.trim(); if(q.length<4)return;
+  $('found').textContent='Cerco…';
+  try{const r=await fetch('/api/geocode?q='+encodeURIComponent(q));const d=await r.json();
+    if(d.trovato){setPos(d.lat,d.lon,'Trovato: '+d.nome+'. Se serve, sposta il segnaposto sul tetto.');map.setView([d.lat,d.lon],18);}
+    else $('found').textContent='Indirizzo non trovato: prova ad aggiungere il comune, oppure tocca la mappa.';
+  }catch(e){$('found').textContent='Ricerca non disponibile: tocca la mappa per scegliere la casa.';}
+}
+$('bFind').onclick=find; $('addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find();}});
+
+document.querySelectorAll('input[name=tipo]').forEach(r=>r.onchange=()=>{const piano=val('tipo')==='piano';$('orient').style.opacity=piano?.4:1;$('orient').querySelectorAll('input').forEach(i=>i.disabled=piano);$('lOr').textContent=piano?'Tetto piano: i pannelli si orientano a Sud':'Verso dove guarda la falda migliore?';});
+document.querySelectorAll('input[name=cm]').forEach(r=>r.onchange=()=>{$('cons').value=val('cm')==='euro'?90:3500;});
+
+// ---- produzione per 1 kWp ----
+let base=null;
+async function produzione(angle,aspect){
+  try{const r=await fetch(`/api/pvgis?lat=${pos.lat}&lon=${pos.lon}&angle=${angle}&aspect=${aspect}`);const d=await r.json();
+    if(r.ok&&d.annuo)return{annuo:d.annuo,mesi:d.mesi,fonte:'PVGIS 5.3 (Commissione Europea), dati satellitari per il punto scelto'};}catch(e){}
+  const f=aspect===0?1:Math.abs(aspect)===45?.95:.85; const a=1450*f*(angle<15?.92:1);
+  return{annuo:a,mesi:QUOTA.map(q=>a*q/.991),fonte:'stima semplificata (PVGIS non raggiungibile in questo momento)'};
+}
+
+async function calcola(){
+  $('err').textContent='';
+  const piano=val('tipo')==='piano', or=val('or');
+  const angle=piano?10:25;
+  $('bCalc').disabled=true;$('bCalc').innerHTML='<span class="spin"></span> Calcolo…';
+  try{
+    if(!piano&&or==='eo'){const e=await produzione(angle,-90),o=await produzione(angle,90);base={annuo:(e.annuo+o.annuo)/2,mesi:e.mesi.map((m,i)=>(m+o.mesi[i])/2),fonte:e.fonte};}
+    else base=await produzione(angle,piano?0:+or);
+  }finally{$('bCalc').disabled=false;$('bCalc').textContent='Ricalcola';}
+  // potenza massima che sta sul tetto e potenza consigliata dai consumi
+  const area=Math.max(5,+$('area').value||0), m2kw=piano?8:5.5;
+  const maxKw=Math.max(1,Math.floor(area/m2kw*2)/2);
+  const pEn=+$('pEn').value||.27, cons=val('cm')==='euro'?(+$('cons').value*12/pEn):+$('cons').value;
+  const cons_kwh=Math.max(500,cons||0);
+  const cons_kw=Math.round(cons_kwh/base.annuo*2)/2;
+  const kw=Math.min(maxKw,Math.max(1.5,cons_kw));
+  const s=$('kwp');s.max=Math.max(maxKw,1.5);s.value=kw;s.dataset.cons=cons_kwh;s.dataset.max=maxKw;s.dataset.cons_kw=cons_kw;
+  $('resSub').textContent=`Consumo stimato ${fmt(cons_kwh)} kWh all'anno. Sul tetto stanno fino a ${fmt(maxKw,1)} kWp; per i tuoi consumi ne bastano circa ${fmt(Math.max(1.5,cons_kw),1)}.`;
+  $('src').textContent='Fonte della produzione: '+base.fonte+'. Perdite di sistema considerate 14%, inclinazione '+angle+'°.';
+  $('res').classList.remove('hidden');$('cta').classList.remove('hidden');
+  aggiorna(); $('res').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('bCalc').onclick=calcola;
+
+function aggiorna(){
+  if(!base)return;
+  const kw=+$('kwp').value, cons=+$('kwp').dataset.cons, bat=val('bat')==='1', det=+val('det');
+  const pEn=+$('pEn').value||.27, pRid=+$('pRid').value||0, pKw=+$('pKw').value||0, pBat=+$('pBat').value||0;
+  const a0=(+$('pA0').value||35)/100, a1=(+$('pA1').value||70)/100, inc=(+$('pInc').value||0)/100;
+  const prod=base.annuo*kw, mesi=base.mesi.map(m=>m*kw);
+  const batKwh=bat?(kw<=4.5?5:kw<=8?10:15):0;
+  const auto=Math.min(prod*(bat?a1:a0),cons), ceduta=prod-auto;
+  const costo=kw*pKw+batKwh*pBat, detr=costo*det;
+  // flusso anno per anno: risparmio in bolletta + energia ceduta + rata della detrazione (10 anni); produzione -0,5% l'anno
+  let cum=-costo,pay=null,tot25=0;
+  for(let y=1;y<=25;y++){const k=Math.pow(1-.005,y-1),p=Math.pow(1+inc,y-1);
+    const g=auto*k*pEn*p+ceduta*k*pRid+(y<=10?detr/10:0);
+    const prev=cum;cum+=g;tot25=cum;if(pay===null&&cum>=0)pay=y-1+(-prev)/g;}
+  const sav1=auto*pEn+ceduta*pRid;
+  $('kwpL').textContent=fmt(kw,1)+' kWp';
+  const ck=+$('kwp').dataset.cons_kw;$('kwpH').textContent=kw>ck+.5?'(più dei tuoi consumi: l\'eccesso va in rete)':kw<ck-.5?'(meno dei tuoi consumi)':'(adatta ai tuoi consumi)';
+  $('kPan').textContent=Math.ceil(kw*1000/430);
+  $('kProd').textContent=fmt(prod);
+  $('kSav').textContent=eur(sav1);
+  $('kPay').textContent=pay===null?'oltre 25 anni':fmt(pay,1).replace(',0','')+' anni';
+  const mx=Math.max(...mesi);
+  $('bars').innerHTML=mesi.map((m,i)=>`<div class="bar" title="${MESI[i]}: ${fmt(m)} kWh"><i style="height:${Math.max(4,m/mx*100)}%"></i><small>${MESI[i]}</small></div>`).join('');
+  $('det').innerHTML=[
+    ['Energia usata in casa (autoconsumo)',fmt(auto)+' kWh'],
+    ['Energia ceduta alla rete',fmt(ceduta)+' kWh'],
+    ['Batteria',bat?batKwh+' kWh':'no'],
+    ['Costo indicativo (prezzi di esempio)',eur(costo)],
+    ['Detrazione '+Math.round(det*100)+'% in 10 anni','− '+eur(detr)],
+    ['Costo dopo la detrazione',eur(costo-detr)],
+    ['Guadagno netto in 25 anni',eur(tot25)]
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+$('kwp').oninput=aggiorna;
+document.querySelectorAll('input[name=bat],input[name=det],.params input').forEach(i=>i.addEventListener('input',aggiorna));
+})();
+</script>
+</body>
+</html>
