@@ -52,14 +52,11 @@ async function pvgis(url, request) {
   return res;
 }
 
-// Indirizzo → coordinate con OpenStreetMap (solo Italia, un risultato). Cache 30 giorni.
+// Indirizzo → coordinate con OpenStreetMap (solo Italia, un risultato). Gli indirizzi non vengono salvati né messi in cache.
 async function geocode(url, request) {
   if (request.method !== 'GET') return J({ errore: 'metodo' }, 405);
   const q = String(url.searchParams.get('q') || '').trim().slice(0, 150);
   if (q.length < 4) return J({ errore: 'indirizzo' }, 400);
-  const cache = caches.default, key = new Request('https://sunser.it/cache/geocode?q=' + encodeURIComponent(q.toLowerCase()));
-  let hit = await cache.match(key);
-  if (hit) return hit;
   let d;
   try {
     const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'sunser.it simulatore fotovoltaico (info@sunser.it)', 'Accept-Language': 'it' } });
@@ -67,7 +64,5 @@ async function geocode(url, request) {
     d = await r.json();
   } catch (e) { return J({ errore: 'geocode non raggiungibile' }, 502); }
   if (!d || !d.length) return J({ trovato: false });
-  const res = J({ trovato: true, lat: +d[0].lat, lon: +d[0].lon, nome: d[0].display_name }, 200, { 'Cache-Control': 'public, max-age=2592000' });
-  await cache.put(key, res.clone());
-  return res;
+  return J({ trovato: true, lat: +d[0].lat, lon: +d[0].lon, nome: d[0].display_name }, 200, { 'Cache-Control': 'no-store' });
 }

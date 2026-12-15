@@ -3,8 +3,13 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<meta name="robots" content="noindex, nofollow"/>
-<title>Simulatore fotovoltaico (anteprima) | Sunser Ciampino</title>
+<title>Simulatore fotovoltaico gratuito: quanto produce il tuo tetto | Sunser</title>
+<meta name="description" content="Scopri in un minuto quanti pannelli stanno sul tuo tetto, quanta energia producono e in quanti anni rientri dell'investimento. Dati solari PVGIS della Commissione Europea."/>
+<link rel="canonical" href="https://sunser.it/simulatore-fotovoltaico"/>
+<meta property="og:title" content="Simulatore fotovoltaico gratuito | Sunser"/>
+<meta property="og:description" content="Quanto produce il fotovoltaico sul tuo tetto e in quanti anni si ripaga: calcolo con i dati PVGIS della Commissione Europea."/>
+<meta property="og:url" content="https://sunser.it/simulatore-fotovoltaico"/>
+<meta property="og:image" content="https://sunser.it/foto/lavori/fotovoltaico/impianto-fotovoltaico-tetto-piano-tramonto.jpg"/>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -73,7 +78,6 @@ details.params summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
 </style>
 </head>
 <body>
-<div class="demo"><b>Anteprima non pubblica.</b> Prezzi indicativi Sunser: fotovoltaico 1.000 €/kWp, batteria 800 €/kWh.</div>
 <header><div class="hwrap"><a class="logo" href="/"><img src="/logo.png" alt="Sunser"/>sunser.it</a><a href="/energia-pulita">← Energia pulita</a></div></header>
 <main>
   <section class="intro">
@@ -89,6 +93,7 @@ details.params summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
       <div class="row"><input id="addr" type="text" placeholder="Es. Via Appia Nuova 100, Ciampino" autocomplete="street-address"/><button class="btn dark" id="bFind" style="flex:none">Cerca</button></div>
       <div id="map" role="application" aria-label="Mappa per scegliere la casa"></div>
       <div class="found" id="found">Segnaposto su Ciampino: spostalo sulla tua casa.</div>
+      <p class="note" style="margin-top:6px">L'indirizzo serve solo a trovare la casa sulla mappa: per la ricerca viene inviato a OpenStreetMap e Sunser non lo salva.</p>
     </div>
 
     <div class="card">
@@ -259,7 +264,7 @@ function aggiorna(){
     ['Energia usata in casa (autoconsumo)',fmt(auto)+' kWh'],
     ['Energia ceduta alla rete',fmt(ceduta)+' kWh'],
     ['Batteria',bat?batKwh+' kWh':'no'],
-    ['Costo indicativo Sunser',eur(costo)],
+    ['Costo indicativo (prezzi medi Sunser)',eur(costo)],
     ['Detrazione '+Math.round(det*100)+'% in 10 anni','− '+eur(detr)],
     ['Costo dopo la detrazione',eur(costo-detr)],
     ['Guadagno netto in 25 anni',eur(tot25)]
