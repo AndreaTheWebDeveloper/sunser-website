@@ -89,7 +89,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 
 <div id="win"><div class="center">
   <h1>🏆 Hai vinto!</h1>
-  <p style="color:#eee;font-size:17px">Hai resistito a 20 ondate e hai fermato IL FORTISSIMO. La tua casa è una fortezza!</p>
+  <p style="color:#eee;font-size:17px">Hai resistito a 20 ondate e hai fermato IL RE DEI LADRI. La tua casa è una fortezza!</p>
   <p id="wText" style="font-size:14px;color:#9ed13f"></p>
   <a class="btn" href="/#contatti" style="text-decoration:none">Vuoi rinnovare casa? Richiedi un preventivo gratis</a>
   <button class="btn dark" id="bContinue">Continua a giocare</button>
@@ -116,12 +116,12 @@ const T={
     scasso:{hp:4,speed:32,dmg:6,rate:1.0,coins:30,w:30,h:56,col:'#a0805a'},
     capo:{hp:20,speed:28,dmg:14,rate:1.2,coins:120,w:40,h:70,col:'#7a4a8c',noKnock:true},
     boss:{hp:60,speed:20,dmg:35,rate:1.4,coins:500,w:60,h:100,col:'#3b2a4a',noKnock:true},
-    fortissimo:{hp:900,speed:16,dmg:75,rate:1.2,coins:1500,w:74,h:124,col:'#5a1010',noKnock:true},
+    fortissimo:{hp:715,speed:16,dmg:110,rate:1.2,coins:2500,w:74,h:124,col:'#5a1010',noKnock:true},
     tostissimo:{hp:1250,speed:13,dmg:180,rate:1.6,coins:4000,w:90,h:150,col:'#101010',noKnock:true},
-    corazzato:{hp:400,speed:14,dmg:20,rate:1.5,coins:800,w:72,h:112,col:'#6c7a86',noKnock:true},
-    demolitore:{hp:715,speed:15,dmg:120,rate:1.5,coins:2500,w:80,h:132,col:'#c46a1a',noKnock:true,gateMul:2},
+    corazzato:{hp:120,speed:14,dmg:22,rate:1.5,coins:500,w:72,h:112,col:'#6c7a86',noKnock:true},
+    demolitore:{hp:290,speed:15,dmg:45,rate:1.5,coins:800,w:80,h:132,col:'#c46a1a',noKnock:true,gateMul:2},
     implacabile:{hp:1800,speed:14,dmg:220,rate:1.5,coins:5000,w:86,h:142,col:'#2b4a6b',noKnock:true},
-    re:{hp:1800,speed:13,dmg:180,rate:1.5,coins:6000,w:92,h:152,col:'#5a2a7a',noKnock:true}
+    re:{hp:910,speed:13,dmg:75,rate:1.3,coins:1500,w:92,h:152,col:'#5a2a7a',noKnock:true}
   },
   special:{base:10,recharge:10,radius:[95,110,125,145],dmg:[3,5,8,12],cost:[0,250,600,1200],knock:45,energy:[8,12,18,26]},
   knock:20, stun:0.5,
@@ -131,8 +131,8 @@ const T={
     range:[560,640,710,780], rangeCost:[0,150,350,700],
     bulletSpeed:700
   },
-  // boss di fine ondata: ondata → tipo. Dalla 40 in poi IL RE DEI LADRI, ogni 5 ondate vita ×1,5 e danno ×1,3
-  bosses:{10:'boss',15:'corazzato',20:'fortissimo',25:'demolitore',30:'tostissimo',35:'implacabile'}, reHp:1.3, reDmg:1.15, paradeGap:15,
+  // boss di fine ondata: ondata → tipo. 10 Corazzato, 15 Demolitore, 20 Re dei Ladri (vittoria), 25 Fortissimo, 30 Tostissimo, 35 Implacabile; dalla 40 torna il Re (reBack), poi ogni 5 ondate vita ×1,3 e danno ×1,15
+  bosses:{10:'corazzato',15:'demolitore',20:'re',25:'fortissimo',30:'tostissimo',35:'implacabile'}, reHp:1.3, reDmg:1.15, reBack:{hp:2,dmg:2.4,coins:6000}, // il Re torna dalla 40 molto più forte paradeGap:15,
   crew:{delay:3,dur:11,walk:2.5,fix:6}, // operai Sunser ogni 5 ondate: attesa, durata totale, camminata, riparazione
   throwX:850, // il lanciatore si ferma qui: fuori dalla gittata base (810), dentro quella del primo potenziamento (890)
   winTurret:{dmg:1,rate:1.5,energy:.5,up:[{c:8000,dmg:1.5,rate:1.25,energy:.75},{c:15000,dmg:2,rate:1,energy:1},{c:25000,dmg:3,rate:.8,energy:1.25}]},
@@ -171,6 +171,21 @@ const T={
     estate:{nome:'Estate torrida',msg:'Estate torrida! Senza infissi adatti la torretta si surriscalda e si ferma per 3 secondi. Energia a costo triplo.'},
     overheatEvery:8, overheatStop:3}
 };
+// ===================== SCHERMATE INFORMATIVE (una volta per partita) =====================
+// Il gioco si ferma 5 s, poi riparte e il riquadro resta in alto per altri 5 s prima di sparire.
+const TIPS={
+  inverno:{i:'❄️',t:'Finestre contro il freddo',x:'Infissi ben isolati, come quelli in alluminio a taglio termico Schüco, tengono il calore dentro casa: niente spifferi, stanze più calde e meno spesa per il riscaldamento.'},
+  estate:{i:'🔥',t:'Finestre contro il caldo',x:'D\'estate infissi e vetri isolanti, insieme a tapparelle e frangisole, tengono fuori il calore: casa più fresca e condizionatore acceso meno ore.'},
+  blackout:{i:'⚡',t:'Fotovoltaico: energia tua',x:'Con pannelli solari e batteria dotata di funzione di emergenza, le utenze principali restano accese anche quando salta la corrente. E ogni giorno produci energia tua: bolletta più leggera.'},
+  lanciatore:{i:'🪨',t:'Finestre più sicure',x:'Vetri stratificati antisfondamento e ferramenta antieffrazione rendono le finestre molto più difficili da forzare. Gli infissi Schüco esistono anche in versioni antieffrazione certificate.',g:'Nel gioco: i lanciatori si fermano lontano, potenzia la gittata della torretta.'},
+  scasso:{i:'🚪',t:'Porte blindate',x:'Chi prova a forzare punta spesso alla porta: una porta blindata con serratura di sicurezza, o una porta Schüco in alluminio, rallenta e scoraggia lo scasso.'},
+  saltatore:{i:'🛡️',t:'Inferriate e cancelli su misura',x:'Inferriate e cancelli in ferro costruiti su misura nella nostra officina sono una barriera in più, che rende la casa meno appetibile per i ladri.'},
+  crew:{i:'🛠️',t:'Assistenza Sunser',x:'Gli infissi durano di più con la giusta manutenzione. Sunser è Service Partner Schüco: ripariamo e regoliamo anche finestre già installate.'},
+  notte:{i:'🔋',t:'Batteria di accumulo',x:'Di notte i pannelli non producono: con una batteria di accumulo usi la sera l\'energia prodotta di giorno, invece di comprarla dalla rete.'},
+  demolitore:{i:'🔨',t:'Il cancello è la prima difesa',x:'I nostri cancelli in ferro sono progettati e costruiti su misura: robusti, durevoli e con il disegno che preferisci.'}
+};
+const TIP={freeze:5,show:5,gap:20};
+function tip(k){if(!S||S.tipSeen[k])return;S.tipSeen[k]=1;S.tipQ.push(k);}
 // ===================== SUONI (generati, nessun file) =====================
 const SND=(()=>{const MUSV=1,MB={giorno:3,notte:3.6,inverno:3.4,estate:5};let ac=null,master=null,rev=null,fx=null,mbus=null,on=true;try{on=localStorage.getItem('sunserSuoni')!=='off'}catch(e){}
   function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);
@@ -248,7 +263,7 @@ function newGame(){
      lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0,wt:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
-     bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,notice:0,boAt:-1,boT:0,boOff:0,boSlow:1,waveT:0,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[]};
+     bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,notice:0,boAt:-1,boT:0,boOff:0,boSlow:1,waveT:0,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[],tip:null,tipQ:[],tipSeen:{},tipGap:0};
   S.res=maxRes();S.gateHp=T.gate.lv[0].hp;
   nextWave();
 }
@@ -290,7 +305,7 @@ function nextWave(){
   // meteo
   let wContinues=false;
   if(S.weather&&S.weatherLeft>1){S.weatherLeft--;wContinues=true;}else{S.weather=null;S.weatherLeft=0;}
-  if(!S.weather&&w>=S.nextWeather){S.weather=Math.random()<.5?'inverno':'estate';SND.play(S.weather);S.weatherLeft=T.weather.len;S.nextWeather=w+T.weather.len+rnd(T.weather.every[0],T.weather.every[1]);}
+  if(!S.weather&&w>=S.nextWeather){S.weather=Math.random()<.5?'inverno':'estate';SND.play(S.weather);tip(S.weather);S.weatherLeft=T.weather.len;S.nextWeather=w+T.weather.len+rnd(T.weather.every[0],T.weather.every[1]);}
   for(let i=0;i<n;i++){
     let t='base';const r=Math.random();
     if(w>=5&&r<.12)t='lanciatore';else if(w>=6&&r<.2)t='scasso';else if(w>=4&&r<.35)t='saltatore';else if(w>=3&&r<.6)t='veloce';
@@ -301,23 +316,26 @@ function nextWave(){
   const par=[],bo=bossOf(w);
   if(bo){
     if(w===25||w===30)par.push({type:bossOf(w-5),w:w-5});
-    else if(w>=35){for(let v=10;v<=Math.min(35,w-5);v+=5)par.push({type:bossOf(v),w:w>=40?Math.round((v+w)/2):v}); // dalla 40 i vecchi boss crescono a metà strada verso l'ondata attuale
+    else if(w>=35){for(let v=10;v<=Math.min(35,w-5);v+=5){if(w>=40&&bossOf(v)==='re')continue;par.push({type:bossOf(v),w:w>=40?Math.round((v+w)/2):v});} // dalla 40 i vecchi boss crescono a metà strada verso l'ondata attuale
      if(w>=45)par.push({type:'re',w:w-5});}
     par.push({type:bo,w});
   }
   S.parade=par;S.paradeT=0;
   S.bossBonus=bossBonus(w);S.bossType=bo||list[list.length-1];S.bossPaid=0;S.waveT=0;S.toSpawn=list;S.spawned=0;S.spawnT=0;S.state='play';S.heatT=0;S.overT=0;S.billWave=0;S.savedWave=0;S.soldWave=0;S.boAt=-1;S.boT=0;
   if(w===T.blackout.intro)S.notice=10;
+  if(isNight()&&(S.lvl.solar>0||w>=12))tip('notte');
   if(w===T.blackout.first||(w>T.blackout.first&&Math.random()<T.blackout.chance))S.boAt=8+Math.random()*20;
   if(S.res>maxRes())S.res=maxRes();
-  if(w===20)flash('Ondata 20: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather&&wContinues)flash(`${T.weather[S.weather].nome} continua anche in questa ondata!`,5);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
+  if(w===10)flash('Ondata 10: arriva IL CORAZZATO!',6);else if(w===15)flash('Ondata 15: arriva IL DEMOLITORE!',6);else if(w===20)flash('Ondata 20: arriva IL RE DEI LADRI!',6);else if(w===25)flash('Ondata 25: arriva IL FORTISSIMO!',6);else if(w===30)flash('Ondata 30: arriva IL TOSTISSIMO!',6);else if(S.weather&&wContinues)flash(`${T.weather[S.weather].nome} continua anche in questa ondata!`,5);else if(S.weather)flash(T.weather[S.weather].msg,10);else flash(`Ondata ${w} – ${isNight()?'notte':'giorno'}`,4);
 }
 function spawn(type,off,wv){
   if(T.thieves[type].noKnock&&type!=='capo')SND.play('boss');
   wv=wv||S.wave;const b=T.thieves[type],re=type==='re'?Math.max(0,(wv-40)/5):0;
   const m=(1+T.grow.hp*(wv-1))*Math.pow(T.reHp,re),dm=(1+T.grow.dmg*(wv-1))*Math.pow(T.reDmg,re);
-  if(type==='lanciatore'&&!S.seenThrow){S.seenThrow=1;flash('Arrivano i lanciatori di pietre! Si fermano lontano e colpiscono le finestre: potenzia la gittata della torretta per raggiungerli.',6);}
-  S.thieves.push({...b,type,x:W+20+off,y:0,hp:b.hp*m,max:b.hp*m,dmg:b.dmg*dm,stun:0,atk:0,jumped:false,jt:-1});
+  if(type==='lanciatore'&&!S.seenThrow){S.seenThrow=1;tip('lanciatore');}
+  if(type==='scasso'||type==='saltatore'||type==='demolitore')tip(type);
+  const rb=type==='re'&&wv>=40?T.reBack:null;const hm=rb?rb.hp:1,dk=rb?rb.dmg:1;
+  S.thieves.push({...b,coins:rb?rb.coins:b.coins,type,x:W+20+off,y:0,hp:b.hp*m*hm,max:b.hp*m*hm,dmg:b.dmg*dm*dk,stun:0,atk:0,jumped:false,jt:-1});
 }
 function flash(m,t){S.msg=m;S.msgT=(t||2.2)+8}
 // Ricompensa extra per il boss di fine ondata (ogni 5 ondate): 250, 500, 1000, 2000, poi +1000 (3000, 4000…)
@@ -330,7 +348,8 @@ function bossKill(t){if(!S.bossBonus||t.type!==S.bossType)return;
 // ===================== LOGICA =====================
 function update(dt){
   S.time+=dt;if(S.msgT>0)S.msgT-=dt;
-  if(S.state==='play'){S.waveT=(S.waveT||0)+dt;if(S.boAt>=0&&S.waveT>=S.boAt){S.boAt=-1;const B=T.blackout.lv[S.lvl.solar];SND.play('blackout');S.boT=B.dur;S.boOff=B.off;S.boSlow=B.slow;
+  if(S.tip){S.tip.show-=dt;if(S.tip.show<=0)S.tip=null;}else{S.tipGap-=dt;if(S.tipQ.length&&S.tipGap<=0){S.tip={k:S.tipQ.shift(),freeze:TIP.freeze,show:TIP.show};S.tipGap=TIP.gap;}}
+  if(S.state==='play'){S.waveT=(S.waveT||0)+dt;if(S.boAt>=0&&S.waveT>=S.boAt){S.boAt=-1;const B=T.blackout.lv[S.lvl.solar];SND.play('blackout');tip('blackout');S.boT=B.dur;S.boOff=B.off;S.boSlow=B.slow;
     flash(S.lvl.solar===0?'⚡ BLACKOUT! Rete elettrica fuori uso: senza fotovoltaico la torretta si spegne.':S.lvl.solar<3?'⚡ BLACKOUT! Rete elettrica fuori uso: il fotovoltaico tiene accesa la torretta, ma a ritmo ridotto.':'⚡ BLACKOUT! Il tuo fotovoltaico regge quasi tutto: torretta solo un po\' più lenta.',6);}}
   if(S.boT>0){S.boT-=dt;S.boOff-=dt;}
   if(!isNight()&&!(S.boT>0)&&S.lvl.solar){S.sellAcc=(S.sellAcc||0)+T.solar.sell[S.lvl.solar]*dt;const k=Math.floor(S.sellAcc);if(k>0){S.coins+=k;S.sellAcc-=k;S.soldWave=(S.soldWave||0)+k;}}if(S.shake>0)S.shake-=dt;S.mz1-=dt;S.mz2-=dt;
@@ -339,7 +358,7 @@ function update(dt){
   S.spCool-=dt;
   if(S.sky>0)S.sky-=dt;
   if(S.crew){const c=S.crew,C=T.crew,was=c.t;c.t+=dt;
-    if(was<0&&c.t>=0)flash('Hai subito dei danni, Sunser te li riparerà velocemente! Arrivano i nostri operai al cancello.',4);
+    if(was<0&&c.t>=0){tip('crew');}if(was<0&&c.t>=0)flash('Hai subito dei danni, Sunser te li riparerà velocemente! Arrivano i nostri operai al cancello.',4);
     if(c.t>=C.walk&&c.t<=C.walk+C.fix){S.gateHp=c.from+(gateMax()-c.from)*Math.min(1,(c.t-C.walk)/C.fix);if(Math.random()<.3)S.fx.push({x:GATE_X-30+Math.random()*24,y:GROUND-30-Math.random()*60,t:.3,spark:1});}
     if(c.t>=C.walk+C.fix&&!c.done){c.done=1;S.gateHp=gateMax();flash('Cancello riparato gratis da Sunser!',2);}
     if(c.t>=C.walk*2+C.fix)S.crew=null;}
@@ -705,6 +724,35 @@ function conditions(){
   if(S.lvl.t2&&S.gateHp<=0)L.push(['🚧 Cancello crollato','torretta sul cancello fuori uso','#ff7043']);
   return L;
 }
+function wrapTxt(t,maxW){const ws=t.split(' '),L=[];let l='';for(const w of ws){const s=l?l+' '+w:w;if(cx.measureText(s).width>maxW&&l){L.push(l);l=w;}else l=s;}if(l)L.push(l);return L;}
+// riquadro in alto, tra la casa (x<250) e il pannello a destra (x>710): non copre la casa, i ladri o l'HUD
+const TB={x:262,w:436,y:52};
+// sotto la barra dei pulsanti HTML (su telefono i pulsanti sono più grandi rispetto al disegno)
+function tipTop(){try{const c=document.getElementById('c').getBoundingClientRect(),b=document.getElementById('bPause').getBoundingClientRect();return Math.max(52,Math.ceil((b.bottom-c.top)*W/c.width)+8);}catch(e){return 52}}
+function tipLines(){const d=TIPS[S.tip.k];cx.font='600 13px system-ui';return wrapTxt(d.x,TB.w-28);}
+function tipBottom(){if(!S.tip||S.tip.freeze>0)return 0;return tipTop()+38+tipLines().length*17+6;}
+function drawTip(){
+  if(!S.tip)return;const d=TIPS[S.tip.k];cx.save();
+  if(S.tip.freeze>0){
+    cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(0,0,W,H);
+    const bw=640;cx.font='600 19px system-ui';const L=wrapTxt(d.x,bw-60);cx.font='600 15px system-ui';const G=d.g?wrapTxt(d.g,bw-60):[];
+    const bh=92+L.length*27+(G.length?10+G.length*21:0)+40,bx=(W-bw)/2,by=Math.max(16,(H-bh)/2);
+    cx.fillStyle='rgba(22,22,22,.97)';rr(bx,by,bw,bh,22);cx.fill();cx.strokeStyle='#7ab51d';cx.lineWidth=3;cx.stroke();
+    cx.textAlign='center';cx.fillStyle='#9ed13f';cx.font='800 12px system-ui';cx.fillText('LO SAPEVI? · SUNSER',W/2,by+30);
+    cx.fillStyle='#fff';cx.font='800 25px system-ui';cx.fillText(`${d.i} ${d.t}`,W/2,by+64);
+    cx.fillStyle='#eee';cx.font='600 19px system-ui';L.forEach((l,i)=>cx.fillText(l,W/2,by+100+i*27));
+    let y=by+100+L.length*27;
+    if(G.length){y+=6;cx.fillStyle='#ffe082';cx.font='700 15px system-ui';G.forEach((l,i)=>cx.fillText(l,W/2,y+i*21));y+=G.length*21;}
+    cx.fillStyle='#9e9e9e';cx.font='700 13px system-ui';cx.fillText(`Il gioco riprende tra ${Math.ceil(S.tip.freeze)} s`,W/2,y+14);
+  }else{
+    cx.globalAlpha=Math.max(0,Math.min(1,S.tip.show/1.5));TB.y=tipTop();
+    const L=tipLines(),h=38+L.length*17+6;
+    cx.fillStyle='rgba(20,20,20,.88)';rr(TB.x,TB.y,TB.w,h,14);cx.fill();cx.strokeStyle='#7ab51d';cx.lineWidth=2;cx.stroke();
+    cx.textAlign='left';cx.fillStyle='#9ed13f';cx.font='800 15px system-ui';cx.fillText(`${d.i} ${d.t}`,TB.x+14,TB.y+24);
+    cx.fillStyle='#eee';cx.font='600 13px system-ui';L.forEach((l,i)=>cx.fillText(l,TB.x+14,TB.y+44+i*17));
+  }
+  cx.restore();
+}
 function hud(){
   const X=W-290,BW=276;
   bar(X,14,BW,20,S.life,maxLife(),'#e53935','VITA','❤');
@@ -737,10 +785,11 @@ function hud(){
   cx.font='800 11px system-ui';cx.fillStyle=ready?'#ffcc80':'#aaa';cx.fillText(ready?'TOCCA UN PUNTO':Math.ceil(S.spCool)+' s',x-80,y-2);cx.fillStyle='#ffe082';cx.fillText(`⚡ ${specialCost()} 🪙`,x-80,y+12);
   if(S.msgT>0){cx.globalAlpha=Math.min(1,S.msgT);cx.font='800 17px system-ui';
     const words=S.msg.split(' '),lines=[];let ln='';for(const wd of words){const t=ln?ln+' '+wd:wd;if(cx.measureText(t).width>380&&ln){lines.push(ln);ln=wd;}else ln=t;}lines.push(ln);
-    const tw=Math.max(...lines.map(l=>cx.measureText(l).width))+50,th=lines.length*24+20,mx=470;
+    const tw=Math.max(...lines.map(l=>cx.measureText(l).width))+50,th=lines.length*24+20,mx=470,my=Math.max(130,tipBottom()+10);
     const col=w==='inverno'?'#1e4f7a':w==='estate'?'#a6420f':'rgba(20,20,20,.8)';
-    cx.fillStyle=col;rr(mx-tw/2,130,tw,th,18);cx.fill();cx.strokeStyle='#7ab51d';cx.lineWidth=3;cx.stroke();
-    cx.fillStyle='#fff';cx.textAlign='center';lines.forEach((l,i)=>cx.fillText(l,mx,156+i*24));cx.globalAlpha=1;}
+    cx.fillStyle=col;rr(mx-tw/2,my,tw,th,18);cx.fill();cx.strokeStyle='#7ab51d';cx.lineWidth=3;cx.stroke();
+    cx.fillStyle='#fff';cx.textAlign='center';lines.forEach((l,i)=>cx.fillText(l,mx,my+26+i*24));cx.globalAlpha=1;}
+  drawTip();
   if(S.paused&&S.state!=='over'){cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';cx.font='800 36px system-ui';cx.textAlign='center';cx.fillText('Pausa',W/2,H/2);}
 }
 function draw(){
@@ -762,6 +811,7 @@ function loop(ts){
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
   const nEl=document.getElementById('notice');
   if(S&&S.winOpen){}
+  else if(started&&S.tip&&S.tip.freeze>0&&!shopOpen&&!S.paused&&S.state!=='over'){S.tip.freeze-=dt;}
   else if(started&&S.notice>0&&!shopOpen&&!S.paused){S.notice-=dt;nEl.classList.add('on');document.getElementById('nCount').textContent=`Il gioco riprende tra ${Math.ceil(S.notice)} secondi`;if(S.notice<=0)nEl.classList.remove('on');}
   else if(nEl.classList.contains('on')&&!(S.notice>0))nEl.classList.remove('on');
   else if(started&&!shopOpen&&!S.paused&&S.state!=='over'){for(let i=0;i<S.speed;i++)update(dt);}
