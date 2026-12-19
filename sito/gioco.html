@@ -131,6 +131,8 @@ const T={
     range:[560,640,710,780], rangeCost:[0,150,350,700],
     bulletSpeed:700
   },
+  laser:{life:.18 // durata a schermo del raggio laser (dal 1° potenziamento della cadenza)
+  },
   // boss di fine ondata: ondata → tipo. 10 Corazzato, 15 Demolitore, 20 Re dei Ladri (vittoria), 25 Fortissimo, 30 Tostissimo, 35 Implacabile; dalla 40 torna il Re (reBack), poi ogni 5 ondate vita ×1,3 e danno ×1,15
   bosses:{10:'corazzato',15:'demolitore',20:'re',25:'fortissimo',30:'tostissimo',35:'implacabile'}, reHp:1.3, reDmg:1.15, reBack:{hp:2,dmg:2.4,coins:6000}, // il Re torna dalla 40 molto più forte paradeGap:15,
   crew:{delay:3,dur:11,walk:2.5,fix:6}, // operai Sunser ogni 5 ondate: attesa, durata totale, camminata, riparazione
@@ -263,7 +265,7 @@ function newGame(){
      lvl:{finestre:0,porta:0,tapparelle:0,inferriate:0,gate:0,dmg:0,rate:0,range:0,solar:0,battery:0,t2:0,sp:0,wt:0},
      life:T.life,res:0,gateHp:0,cool:0,cool2:0,state:'play',pauseT:0,killed:0,speed:(S&&S.speed)||1,paused:false,msg:'',msgT:0,
      weather:null,nextWeather:rnd(T.weather.every[0],T.weather.every[1]),heatT:0,overT:0,
-     bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,notice:0,boAt:-1,boT:0,boOff:0,boSlow:1,waveT:0,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[],tip:null,tipQ:[],tipSeen:{},tipGap:0};
+     bill:0,billAcc:0,billWave:0,savedWave:0,noPower:false,notice:0,boAt:-1,boT:0,boOff:0,boSlow:1,waveT:0,time:0,aim1:0,aim2:Math.PI,mz1:0,mz2:0,spCool:0,sp:null,shake:0,smoke:[],beams:[],tip:null,tipQ:[],tipSeen:{},tipGap:0};
   S.res=maxRes();S.gateHp=T.gate.lv[0].hp;
   nextWave();
 }
@@ -345,6 +347,11 @@ function bossKill(t){if(!S.bossBonus||t.type!==S.bossType)return;
   if(S.thieves.some(o=>o!==t&&o.type===S.bossType)||S.toSpawn.slice(S.spawned).includes(S.bossType)||(S.parade||[]).some(p=>p.type===S.bossType))return;
   S.coins+=S.bossBonus;S.bossPaid=S.bossBonus;S.fx.push({x:t.x,y:GROUND-t.h-30,t:.8,coin:S.bossBonus});
   flash(`Boss sconfitto! Ricompensa extra +${S.bossBonus} 🪙`,4);S.bossBonus=0;}
+function hitThief(t,mul,x,y){
+  t.hp-=T.turret.dmg[S.lvl.dmg]*mul;t.flash=.12;if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.knock);t.stun=T.stun;}
+  S.fx.push({x,y,t:.25});
+  if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});for(let i=0;i<6;i++)S.fx.push({x:t.x+(Math.random()-.5)*t.w,y:GROUND-t.h*Math.random(),t:.5,puff:1,r:8+Math.random()*10});}
+}
 // ===================== LOGICA =====================
 function update(dt){
   S.time+=dt;if(S.msgT>0)S.msgT-=dt;
@@ -411,7 +418,10 @@ function update(dt){
     if(!best)return false;
     const tx=best.x,ty=GROUND+best.y-best.h*.6,d=Math.hypot(tx-o.x,ty-o.y)||1;
     if(o.win){o.ang=Math.atan2(ty-o.y,tx-o.x);o.mz=.07;}else if(o===T1){S.aim1=Math.atan2(ty-o.y,tx-o.x);S.mz1=.07;}else{S.aim2=Math.atan2(ty-o.y,tx-o.x);S.mz2=.07;}
-    S.bullets.push({x:o.x,y:o.y,vx:(tx-o.x)/d*T.turret.bulletSpeed,vy:(ty-o.y)/d*T.turret.bulletSpeed,tg:best,life:3,mul:mul||1});
+    // dal primo potenziamento della cadenza: raggio laser istantaneo (nessun colpo sprecato su ladri già colpiti)
+    if(S.lvl.rate>=1){const a=Math.atan2(ty-o.y,tx-o.x),mx=o.x+Math.cos(a)*(o.win?14:24),my=o.y+Math.sin(a)*(o.win?14:24);
+      S.beams.push({x1:mx,y1:my,x2:tx,y2:ty,t:T.laser.life,w:o.win?.7:1});hitThief(best,mul||1,tx,ty);}
+    else S.bullets.push({x:o.x,y:o.y,vx:(tx-o.x)/d*T.turret.bulletSpeed,vy:(ty-o.y)/d*T.turret.bulletSpeed,tg:best,life:3,mul:mul||1});
     return true;
   };
   if(canFire&&S.cool<=0&&shoot(T1,t=>t.x<HOUSE_R+T.turret.range[S.lvl.range])){if(!(S.boT>0))payShot();S.cool=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}
@@ -425,12 +435,9 @@ function update(dt){
     if(canFire&&S.cool3<=0&&shoot(T3,t=>Math.abs(t.x-GATE_X)<t2Range(),t2Dmg())){if(!(S.boT>0))payShot(1+T.energy.t2);S.cool3=interval()*(S.noPower?T.energy.slow:1)*(S.boT>0?S.boSlow:1);}}
   for(const b of S.bullets){
     b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;const t=b.tg;
-    if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){
-      b.life=0;t.hp-=T.turret.dmg[S.lvl.dmg]*b.mul;t.flash=.12;if(t.jt<0&&!t.noKnock){t.x=Math.min(W+60,t.x+T.knock);t.stun=T.stun;}
-      S.fx.push({x:b.x,y:b.y,t:.25});
-      if(t.hp<=0.001){S.coins+=t.coins;S.killed++;bossKill(t);S.thieves.splice(S.thieves.indexOf(t),1);S.fx.push({x:t.x,y:GROUND-t.h/2,t:.8,coin:t.coins});for(let i=0;i<6;i++)S.fx.push({x:t.x+(Math.random()-.5)*t.w,y:GROUND-t.h*Math.random(),t:.5,puff:1,r:8+Math.random()*10});}
-    }
+    if(S.thieves.includes(t)&&Math.abs(b.x-t.x)<t.w/2+6&&b.y>GROUND+t.y-t.h-6&&b.y<GROUND+t.y){b.life=0;hitThief(t,b.mul,b.x,b.y);}
   }
+  for(const z of S.beams)z.t-=dt;S.beams=S.beams.filter(z=>z.t>0);
   for(const st of S.stones){st.t+=dt;if(st.t>=st.dur){st.done=1;hitHouse(st.d,false);S.fx.push({x:st.x1,y:st.y1,t:.3,puff:1,r:10});}}
   S.stones=S.stones.filter(st=>!st.done);
   S.bullets=S.bullets.filter(b=>b.life>0&&b.x>-20&&b.x<W+80&&b.y<H&&b.y>-40);
@@ -696,6 +703,13 @@ function bullets(){
     for(let i=1;i<=4;i++){cx.globalAlpha=.5-i*.1;cx.fillStyle=i<3?outer:'#d84315';cx.beginPath();cx.arc(b.x-Math.cos(a)*i*6,b.y-Math.sin(a)*i*6,r*(1-i*.15),0,7);cx.fill();}
     cx.globalAlpha=1;cx.fillStyle=outer;cx.beginPath();cx.arc(b.x,b.y,r,0,7);cx.fill();cx.fillStyle=core;cx.beginPath();cx.arc(b.x,b.y,r*.5,0,7);cx.fill();
   }
+  cx.save();cx.lineCap='round';
+  for(const z of S.beams){const k=Math.max(0,z.t/T.laser.life),lw=(2+S.lvl.rate+S.lvl.dmg*.6)*z.w;
+    cx.globalAlpha=.45*k;cx.strokeStyle=sol>=2?'#ff6d00':'#ff1744';cx.lineWidth=lw*3.4;cx.beginPath();cx.moveTo(z.x1,z.y1);cx.lineTo(z.x2,z.y2);cx.stroke();
+    cx.globalAlpha=.85*k;cx.strokeStyle=sol>=2?'#ffab00':'#ff5252';cx.lineWidth=lw*1.8;cx.beginPath();cx.moveTo(z.x1,z.y1);cx.lineTo(z.x2,z.y2);cx.stroke();
+    cx.globalAlpha=k;cx.strokeStyle='#fff';cx.lineWidth=lw*.7;cx.beginPath();cx.moveTo(z.x1,z.y1);cx.lineTo(z.x2,z.y2);cx.stroke();
+    cx.fillStyle='#fff';cx.beginPath();cx.arc(z.x2,z.y2,lw*1.6,0,7);cx.fill();}
+  cx.restore();cx.globalAlpha=1;
   if(S.sp){const p=S.sp;for(let i=0;i<6;i++){cx.globalAlpha=.5-i*.07;cx.fillStyle=i<3?'#ff6d00':'#b71c1c';cx.beginPath();cx.arc(p.x-i*5,p.y+i*3,14-i*1.5,0,7);cx.fill();}
     cx.globalAlpha=1;cx.fillStyle='#ffeb3b';cx.beginPath();cx.arc(p.x,p.y,8,0,7);cx.fill();}
 }
@@ -849,7 +863,7 @@ function renderShop(){
   }else if(tab==='torretta'){
     const a=S.lvl.dmg,r=S.lvl.rate,g2=S.lvl.range;
     g.appendChild(card('Potenza colpi',a,T.turret.dmg.length-1,`danno ×${T.turret.dmg[a]}`,a<T.turret.dmg.length-1&&`danno ×${T.turret.dmg[a+1]}`,'Colpi più forti: servono meno colpi per fermare un ladro. Consuma più energia.',T.turret.dmgCost[a+1],()=>S.lvl.dmg++));
-    g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
+    g.appendChild(card('Cadenza di tiro',r,3,`un colpo ogni ${T.turret.rate[r]} s`,r<3&&`un colpo ogni ${T.turret.rate[r+1]} s`,'La torretta spara più spesso e dal primo potenziamento diventa un raggio laser: colpisce subito, nessun colpo sprecato. Consuma più energia.',T.turret.rateCost[r+1],()=>S.lvl.rate++));
     const sp=S.lvl.sp,spd=i=>i===T.special.dmg.length-1?`⚡ TEMPESTA DI FULMINI: colpisce TUTTI i ladri sulla mappa come ${T.special.dmg[i]} colpi della torretta · consuma come ${T.special.energy[i]} colpi`:`colpisce come ${T.special.dmg[i]} colpi della torretta, raggio ${T.special.radius[i]} px · consuma come ${T.special.energy[i]} colpi`;g.appendChild(card('Colpo speciale',sp,3,spd(sp),sp<3&&spd(sp+1),'Esplosione più forte, ma consuma più energia. Finestre migliori e pannelli solari ne abbassano il costo.',T.special.cost[sp+1],()=>S.lvl.sp++));
     {const u=T.winTurret.up,l=S.lvl.wt,st=v=>`danno ×${v.dmg} · un colpo ogni ${v.rate}× la torretta · energia ×${v.energy}`;
      if(S.lvl.finestre>=4)g.appendChild(card('Armi delle finestre',l,u.length,st(l?u[l-1]:T.winTurret),l<u.length&&st(u[l]),'Potenzia le tre torrette delle Finestre armate: colpi più forti e più frequenti. Consumano più energia.',l<u.length&&u[l].c,()=>S.lvl.wt++));
