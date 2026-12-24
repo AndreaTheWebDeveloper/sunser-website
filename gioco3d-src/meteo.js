@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {V,lerp,sm,caso,mat,mesh,METEO} from './mondo.js';
 const {sin,cos,min,max,PI,random,abs}=Math;
-export const TEMPO={pioggia:{pioggia:1,vento:.35},gelo:{fiocchi:1,neve:1,vento:.45},tempesta:{pioggia:1.75,vento:1.7,nebbia:.12},caldo:{calore:1,vento:.06},nebbia:{pioggia:.12,nebbia:1,vento:.12},finale:{pioggia:1.5,vento:1.25,nebbia:.22},sereno:{vento:.15}};
+export const TEMPO={pioggia:{pioggia:1,vento:.35},gelo:{fiocchi:1,neve:1,vento:.45},tempesta:{pioggia:1.75,vento:2.1,nebbia:.12},caldo:{calore:1,vento:.06},nebbia:{pioggia:.12,nebbia:1,vento:.12},finale:{pioggia:1.5,vento:1.25,nebbia:.22},sereno:{vento:.15}};
 export function creaMeteo(W){
   const sc=W.sc, M=W.M={pioggia:1,vento:.35,fiocchi:0,neve:0,calore:0,nebbia:0}; W.Mt={...M}; W.tempo=(n,subito)=>{ W.tempoN=n; for(const k in M){ W.Mt[k]=TEMPO[n][k]||0; if(subito) M[k]=W.Mt[k] } };
   // neve che cade
@@ -17,6 +17,7 @@ export function creaMeteo(W){
   const spezza=(a,b,d,n)=>{let L=[a,b];for(let i=0;i<n;i++){const N=[L[0]];for(let j=1;j<L.length;j++){const m=L[j-1].clone().lerp(L[j],.5);m.x+=caso(-d,d);m.y+=caso(-d,d)*.4;m.z+=caso(-d,d)*.5;N.push(m,L[j])}L=N;d*=.52}return L};
   W.saetta=(a,b,o={})=>{const cam=W.cam,P=[],nastro=(L,w0,w1)=>{for(let i=0;i<L.length-1;i++){const p=L[i],q=L[i+1],k=i/(L.length-1),d=q.clone().sub(p),s=d.cross(cam.position.clone().sub(p)).normalize(),w=lerp(w0,w1,k);const A=p.clone().addScaledVector(s,w),B=p.clone().addScaledVector(s,-w),C=q.clone().addScaledVector(s,w),D=q.clone().addScaledVector(s,-w);for(const v of[A,B,C,B,D,C])P.push(v.x,v.y,v.z)}};const len=a.distanceTo(b),w=(o.w||.09)*(1+len*.02),L=spezza(a,b,len*.11,6);nastro(L,w,w*.6);for(let i=0;i<(o.rami??4);i++){const j=(caso(.15,.8)*L.length)|0,e=L[j].clone().add(V(caso(-1,1)*len*.25,-len*caso(.1,.28),caso(-.5,.5)*len*.15));nastro(spezza(L[j],e,len*.05,4),w*.5,w*.08)}
     const m=F[fi=(fi+1)%4];m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));m.visible=true;m.userData.t=o.d||.32;m.userData.d=o.d||.32;W.lampo=max(W.lampo,o.k??1)};
+  W.spegniSaette=()=>F.forEach(m=>m.visible=false);
   W.aggSaette=(dt,t)=>{for(const m of F){if(!m.visible)continue;m.userData.t-=dt;const u=m.userData.t/m.userData.d;if(u<=0){m.visible=false;continue}m.material.opacity=(u>.75||(u<.55&&u>.42)||u<.3?1:.25)*min(1,u*2.4)}};
   // linea elettrica: tre pali dal paese alla casa
   const mP=mat({roughness:.8}), PP=[[11.6,-3.4,.25],[17.5,-16,.2],[20,-32,.1]]; W.pali=PP.map(([x,z,r],i)=>{const g=new THREE.Group(),p=mesh('palo',mP);p.castShadow=i===0;p.receiveShadow=true;g.add(p);g.position.set(x,0,z);g.rotation.y=r;sc.add(g);return g}); W.trafo=mesh('trafo',mat({roughness:.5,metalness:.25})); W.trafo.position.set(0,6.05,.78); W.trafo.castShadow=true; W.pali[0].add(W.trafo);
@@ -30,8 +31,8 @@ export function creaMeteo(W){
       c.fr=(c.fr||0)+1; if(c.t<6||c.fr%2===0){ c.q.geometry.dispose(); c.q.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c.P.map(q=>q.p)),26,.03,5) } const e=c.P[16].p; if(random()<dt*(c.t<4?26:.55)){ W.sbuffo(e,c.t<4?4:9,{c:[[1.6,2.4,4.5],[4,3,1.4],[4,4,4.6]],luce:1,v:c.t<4?3.4:2.6,g:9,s:.2,d:.6,r:.05}); if(c.t>=4) W.scintilla?.() } } };
   W.rete=1; W.reteT=1; const cp=W.paese.geometry.attributes.position, col=new Float32Array(cp.count*3); W.paese.geometry.setAttribute('color',new THREE.BufferAttribute(col,3)); W.paese.material.vertexColors=true; W.paese.material.size=.55; const X=Array.from({length:cp.count},(_,i)=>cp.getX(i)), x0=min(...X), x1=max(...X); let ur=-1;
   W.aggRete=()=>{ if(abs(W.rete-ur)<.001) return; ur=W.rete; for(let i=0;i<cp.count;i++){ const u=(X[i]-x0)/(x1-x0), on=u<W.rete*1.05-.02?1:0; col.fill(on?1:.02,i*3,i*3+3) } W.paese.geometry.attributes.color.needsUpdate=true }; W.aggRete();
-  W.guastaRete=()=>{ W.rotta=true; W.rete=0; W.pali[0].rotation.z=-.2; W.pali[0].updateMatrixWorld(true); W.trafo.rotation.set(.25,0,.35); W.spezzaCavi() };
-  W.riparaRete=()=>{ W.rotta=false; W.rete=1; W.pali[0].rotation.z=0; W.pali[0].updateMatrixWorld(true); W.trafo.rotation.set(0,0,0); W.cavi.forEach(m=>m.visible=true); corde.forEach(c=>{sc.remove(c.q);c.q.geometry.dispose()}); corde.length=0 };
+  W.guastaRete=()=>{ W.rotta=true; W.rete=0; W.pali[0].rotation.z=-.3; W.pali[0].updateMatrixWorld(true); W.trafo.position.set(.6,.55,1.9); W.trafo.rotation.set(1.35,0,.5); W.spezzaCavi() };
+  W.riparaRete=()=>{ W.rotta=false; W.rete=1; W.pali[0].rotation.z=0; W.pali[0].updateMatrixWorld(true); W.trafo.rotation.set(0,0,0); W.trafo.position.set(0,6.05,.78); W.cavi.forEach(m=>m.visible=true); corde.forEach(c=>{sc.remove(c.q);c.q.geometry.dispose()}); corde.length=0 };
   W.accu2=mesh('batteria',mat({roughness:.35})); W.accu2.position.set(-1.12,1.05,.02); W.accu2.castShadow=true; W.accu2.visible=false; sc.add(W.accu2); W.led2=[]; for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.055,.15,.01),new THREE.MeshBasicMaterial({color:new THREE.Color(.6,3,.4)}));m.position.set(-.12+i*.08,.12,.246);W.accu2.add(m);W.led2.push(m)}
   W.aggMeteo=(dt,t)=>{ const k=1-Math.exp(-dt*(W.rapido||.9)); for(const n in M) M[n]+=(W.Mt[n]-M[n])*k; METEO.t.value=t; METEO.vento.value=M.vento; METEO.neve.value=M.neve; W.neve.material.uniforms.k.value=M.fiocchi; W.neve.visible=M.fiocchi>.02; W.aggFoglie(dt,t); W.aggSaette(dt,t); W.aggCavi(dt,t); W.aggRete() };
 }
