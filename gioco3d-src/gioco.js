@@ -328,7 +328,7 @@ function ambiente(dt,ds){
   const z=resa.fin.uniforms; z.t.value=ora; z.fl.value=W.flash*W.flash*1.4; z.ab.value=calmo?0:min(.02,W.scossa*.05+W.flash*.006); W.occhio.material.color.setRGB(1.5,.85,.36).multiplyScalar(max(.02,W.ap[4].k/KF)); z.cal.value=calmo?0:M.calore*(1-A); [W.led,W.led2].forEach(q=>q.forEach((e,i)=>e.material.color.setRGB(.6,3,.4).multiplyScalar((S.ledK??S.en/S.enMax)*4>i+.2?1:.08)));
 }
 function disegna(foto){ r.info.reset(); if(Q.post) resa.disegna(W.sc,cam); else { r.setRenderTarget(null); r.render(W.sc,cam) } }
-let ult=0, mm=[], calo=0; function giro(t){ requestAnimationFrame(giro); if(TEST&&window.G.fermo){ ult=t; return } const dt=min(.05,(t-ult)/1000||.016); const vero=t-ult; ult=t; if(S.pausa&&Q.ferma) return; aggiorna(dt); disegna(); Q.ferma=S.pausa;
-  // se il dispositivo fatica, si abbassa la qualita' un gradino alla volta
-  if(!document.hidden&&vero<400&&!par.has('q')){ mm.push(vero); if(mm.length>70){ mm.sort((a,b)=>a-b); const m=mm[45]; mm=[]; if(m>21.5&&Q.n>-1&&++calo>(m>32?0:1)){ calo=0; qualita(Q.n-1) } else if(m<=21.5) calo=0 } } }
+let ult=0, mm=[], calo=0, rif=null, basta=false; function giro(t){ requestAnimationFrame(giro); if(TEST&&window.G.fermo){ ult=t; return } const dt=min(.05,(t-ult)/1000||.016); const vero=t-ult; ult=t; if(S.pausa&&Q.ferma) return; aggiorna(dt); disegna(); Q.ferma=S.pausa;
+  // se il dispositivo fatica, si abbassa la qualita' un gradino alla volta; se nemmeno al minimo cambia nulla, il limite viene da fuori (risparmio energetico) e si torna alla qualita' piena
+  if(!basta&&!document.hidden&&vero<400&&!par.has('q')){ mm.push(vero); if(mm.length>70){ mm.sort((a,b)=>a-b); const m=mm[45]; mm=[]; if(m>21.5&&Q.n===-1&&rif&&m>rif.m*.87){ basta=true; qualita(rif.n) } else if(m>21.5&&Q.n>-1&&++calo>(m>32?0:1)){ calo=0; rif??={m,n:Q.n}; qualita(Q.n-1) } else if(m<=21.5) calo=0 } } }
 avvia();
