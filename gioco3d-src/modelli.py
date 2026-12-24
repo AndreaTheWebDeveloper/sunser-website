@@ -251,10 +251,12 @@ def pine(x, z, h, s):   # pino marittimo
     S.tube([(x, 0, z), (x+.2*s, h*.4, z), (x+.05, h*.75, z), (x+.25*s, h, z)], [.26*s, .2*s, .17*s, .1*s], '#7a5234', 9)
     for a in range(6): S.tube([(x+.05, h*.78, z), (x+1.4*s*math.cos(a*1.05), h*1.02, z+1.1*s*math.sin(a*1.05))], [.08*s, .04*s], '#7a5234', 6)
     for i in range(46): a = random.random()*6.28; r = 2.5*s*math.sqrt(random.random()); q = random.uniform(.5, .8)*s; S.ball((x+r*math.cos(a), h*1.05+(.6-.09*r*r/s/s)*s+random.uniform(-.12, .12), z+r*.8*math.sin(a)), (q, q*.5, q), jit('#2c6440', .2), 8, 6)
+SC = S; S = G('alberi', ao=1.3, rays=24)   # a parte, perche' si piegano al vento
 for x, z, h in ((-5.3, -3.4, 5.4), (5.7, -4.2, 6.0), (7.1, -6.2, 5.0), (-8.6, -2.6, 4.4), (9.4, -2.2, 4.8)): cypress(x, z, h)
 pine(-10.2, -8, 7.4, 1.25); pine(12.2, -10, 8.4, 1.45); pine(-14, -13, 8, 1.5)
 for i in range(16): x = random.choice([-1, 1])*random.uniform(9, 17); z = random.uniform(-9, 5); r = random.uniform(.5, 1); S.ball((x, r*.45, z), (r, r*.75, r), jit('#2c5e33', .2), 9, 7)
 
+S = SC
 H = G('colline', ao=0)   # sfondo: colline e paese
 for z, y0, a, c, sd_ in ((-34, 1.5, 3.2, '#1d3b47', 1), (-48, 4, 4.4, '#23455a', 5), (-64, 6.5, 6, '#2d5470', 9)):
     f = lambda x: y0+a*(.5+.32*math.sin(x*.07+sd_)+.18*math.sin(x*.19+sd_*2))
@@ -370,6 +372,7 @@ def thief(name, shA='#f4f1ea', shB='#23272e', tr='#39424f', hat='#23272e', skin=
         g.lathe((0, hy+.1, -.01), [(.352, .02), (.355, .1), (.31, .19), (.2, .27), (.08, .305), (0, .31)], hat, 22, sc=(1, 1, .96), bone=h)
         g.lathe((0, hy+.115, -.01), [(.33, -.02), (.378, -.01), (.39, .035), (.378, .08), (.33, .09)], mul(hexc(hat), 1.5) if hat != '#23272e' else '#30363f', 22, sc=(1, 1, .955), bone=h)
         if style == 'climb': g.ball((0, hy+.44, -.01), .07, '#ffffff', 9, 7, bone=h)
+    if style == 'capo': g.lathe((0, hy+.09, -.01), [(.353, .0), (.352, .1), (.3, .19), (.18, .26), (0, .28)], hat, 22, sc=(1, 1, .96), bone=h)
     if style == 'cap':
         g.lathe((0, hy+.1, -.01), [(.36, .0), (.365, .08), (.33, .18), (.2, .25), (0, .265)], hat, 22, sc=(1, 1, .97), bone=h); g.lathe((0, hy+.11, .23), [(0, -.02), (.25, -.03), (.26, -.005), (0, .03)], hat, 18, sc=(1.05, 1, 1), bone=h)
     if style == 'hood':
@@ -406,6 +409,31 @@ for i in range(7): a = i*2*math.pi/7; g.lathe((.283*math.sin(a), .09, .283*math.
 g = G('occhiali', ao=0)   # posizione come il viso (testa a y=1.3)
 for sx in (-1, 1): g.box((sx*.14, 1.355, .375), (.25, .17, .05), '#0a0c10', .05, seg=3); g.box((sx*.345, 1.375, .2), (.035, .045, .34), '#15181d', .01); g.box((sx*.18, 1.39, .402), (.07, .02, .004), '#7e8aa0', .002, rot=(0, 0, .7))
 g.box((0, 1.385, .39), (.08, .04, .04), '#15181d', .01)
+# il Demolitore: tuta da cantiere, maschera da saldatore, mazza
+thief('demolitore', '#d8722c', '#d8722c', '#3b4654', '#8a939b', '#e3a07a', mask=None, gl='#e8d9b0', fat=1.5, sack=False, style='capo', shoe='#2b2320')
+g = GROUPS['demolitore']
+for sx in (-1, 1): g.box((sx*.2, .72, .3), (.09, .5, .05), '#3b4654', .02, rot=(-.12, 0, 0), bone=B['chest']); g.box((sx*.2, .74, -.27), (.09, .5, .05), '#3b4654', .02, bone=B['chest'])
+g.box((0, .62, .355), (.42, .26, .06), '#3b4654', .04, bone=B['chest']); g.box((0, .63, .39), (.2, .12, .02), '#4d5b6b', .015, bone=B['chest'])
+g = G('maschera', ao=.25, rays=16)   # origine sul perno, alle tempie
+g.lathe((0, -.02, 0), [(.40, -.40), (.425, -.2), (.42, 0), (.39, .2), (.3, .3)], '#4a545d', 26, sc=(1, 1, 1.02))
+g.box((0, .03, .405), (.4, .15, .07), '#1b2126', .02); g.box((0, .03, .445), (.33, .085, .02), '#2f7d4a', .01)
+for sx in (-1, 1): g.cyl((sx*.42, 0, 0), .075, .06, '#c9502c', 14, rot=(0, 0, math.pi/2))
+g.box((0, -.25, .4), (.26, .03, .03), '#39424a', .01); g.box((0, -.31, .385), (.22, .03, .03), '#39424a', .01)
+g = G('mazza', ao=.25, rays=16); g.cyl((0, .25, 0), .032, 1.25, '#9b6b43', 10); g.box((0, .87, 0), (.24, .24, .46), '#59646c', .05); g.box((0, .87, .235), (.2, .2, .03), '#8b969e', .01); g.cyl((0, -.3, 0), .04, .16, '#23272e', 10)
+# =============== RETE ELETTRICA ===============
+g = G('palo', ao=.6, rays=24)
+g.cyl((0, 4.3, 0), .19, 8.7, '#8b7a68', 14, r2=.13, bev=.03); g.box((0, 8.1, .1), (2.5, .16, .16), '#6f5f4e', .03); g.box((0, 7.3, .1), (1.7, .13, .13), '#6f5f4e', .03)
+for sx in (-1, 1): g.tube([(sx*.12, 7.35, .1), (sx*.8, 8.05, .1)], [.035, .035], '#4b545b', 6)
+for x in (-1.1, 0, 1.1): g.lathe((x, 8.18, .1), [(.04, 0), (.1, .03), (.05, .08), (.1, .12), (.05, .17), (.09, .2), (.03, .27), (0, .28)], '#d9e6ea', 12)
+for y in np.arange(1.6, 6.6, .55):
+    for sx in (-1, 1): g.box((sx*.24, y+(sx > 0)*.27, 0), (.2, .035, .035), '#4b545b', .008)
+g.box((0, 2.3, .2), (.4, .4, .03), '#f2c230', .01, rot=(0, 0, math.pi/4)); g.box((.01, 2.36, .222), (.05, .16, .01), '#1b1b1b', 0, rot=(0, 0, -.35)); g.box((-.01, 2.23, .222), (.05, .16, .01), '#1b1b1b', 0, rot=(0, 0, -.35))
+g = G('trafo', ao=.4, rays=24)   # trasformatore, origine al centro
+g.cyl((0, 0, 0), .48, 1.15, '#7c8a92', 22, bev=.08); g.cyl((0, .62, 0), .5, .08, '#5c6970', 22)
+for k in range(14):
+    a = k*2*math.pi/14; g.box((.55*math.cos(a), -.04, .55*math.sin(a)), (.16, .8, .035), '#6b7880', .01, rot=(0, -a, 0))
+for x in (-.22, 0, .22): g.lathe((x, .66, 0), [(.05, 0), (.09, .04), (.05, .09), (.09, .14), (.05, .19), (.08, .24), (.02, .34), (0, .35)], '#8c4a2f', 10)
+g.box((0, .1, -.6), (.3, .14, .5), '#4b545b', .02); g.box((0, .05, .5), (.26, .2, .03), '#f2c230', .01)
 # =============== OGGETTI ===============
 g = G('sasso', ao=.2, rays=12)
 bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.2)
