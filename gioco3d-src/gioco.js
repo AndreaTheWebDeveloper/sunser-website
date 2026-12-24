@@ -49,11 +49,11 @@ const GRIDA=['La luce!','Scappaaa!','Mamma mia!','Oh no!','Via via via!','Aiuto!
 const cv=$('#c'), ui=$('#ui'), suono=new Suono(); let film,r,W,resa,cam,S,Q={},ora=0,vw=1,vh=1;
 const st={}; // stato della macchina da presa
 // livelli: 3 massimo, 2 alto, 1 medio, 0 leggero, -1 leggero a risoluzione ridotta
-const LIV={3:{d:2,ms:4},2:{d:1.5,ms:4},1:{d:1.1,ms:2},0:{d:1},'-1':{d:.72}};
+const LIV={3:{d:2,ms:4},2:{d:1.5,ms:4},1:{d:1,ms:2},0:{d:1},'-1':{d:.72}};
 function qualita(n){ Q.n=n; document.documentElement.dataset.q=n+' '+JSON.stringify(Q.prove||[]); const l=LIV[n],d=devicePixelRatio||1; Q.dpr=min(d,l.d*(touch&&n>=0?1.25:1)); Q.post=n>0; W.spot.castShadow=n>0; W.controluce.visible=n>0; W.aloni.visible=n<1; Q.gocce=n>=2?3000:n===1?2000:1100; misura() }
 function prova(n){ // quanto ci mette davvero questa scheda grafica a disegnare un'immagine
   qualita(n); const g=r.getContext(), b=new Uint8Array(4); const f=()=>{disegna();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b)}; f();f(); const t=performance.now(); let k=0; do{f();k++}while(k<6&&performance.now()-t<160); return (performance.now()-t)/k }
-function scegliQualita(){ st.regia={}; inq(V(.4,1.7,13.4),V(.1,2.75,0),43); camera(.016); let n=touch?2:3; for(;n>-1;n--){ const ms=prova(n); (Q.prove??=[]).push([n,+ms.toFixed(1)]); if(ms<(n>1?13:17.6)) break } st.regia=null; if(Q.n!==n) qualita(n) }
+function scegliQualita(){ st.regia={}; inq(V(.4,1.7,13.4),V(.1,2.75,0),43); camera(.016); let n=touch?2:3; for(;n>-1;n--){ const ms=prova(n); (Q.prove??=[]).push([n,+ms.toFixed(1)]); if(ms<(n>1?13:20)) break } st.regia=null; if(Q.n!==n) qualita(n) }
 function misura(){
   vw=innerWidth; vh=innerHeight; r.setPixelRatio(Q.dpr); r.setSize(vw,vh,false); const w=vw*Q.dpr|0,h=vh*Q.dpr|0; if(Q.post) resa.misura(w,h,LIV[Q.n].ms); r.toneMapping=Q.post?THREE.NoToneMapping:THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.15; W.sc.traverse(o=>{if(o.material)o.material.needsUpdate=true});
   const a=vw/vh, vert=a<1; cam.aspect=a; const hw=vert?5.75:a<1.5?7.6:8.7; const d=vert?21.5:15.6; let half=atan(hw/((d-2.5)*a)); half=max(half,vert?.3:.365); // apertura che fa entrare tutta la casa
