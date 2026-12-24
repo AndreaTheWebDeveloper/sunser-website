@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>
+<title>Difendi la casa 3D | Sunser</title>
+<meta name="robots" content="noindex"/>
+<meta name="description" content="Una notte di pioggia, un faro e i ladri in giardino: riesci a difendere la casa?"/>
+<meta name="theme-color" content="#0b1726"/>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<link rel="preload" href="/gioco3d/modelli.dat" as="fetch" crossorigin/>
+<link rel="stylesheet" href="/fonts/inter.css"/>
+<style>
+@font-face{font-family:Lilita;src:url(/gioco3d/lilita.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b1726;color:#fff;font-family:Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,a{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd76a;outline-offset:3px}
+.ico{width:1em;height:1em;display:block}
+#ui{position:fixed;inset:0;pointer-events:none;overflow:hidden;--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+#alto{position:absolute;left:0;right:0;top:0;padding:calc(12px + var(--sa)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:1fr auto 1fr;align-items:start;transition:opacity .4s}
+.film #alto,.film #basso,.zitta #alto,.zitta #basso,.film #guida,.film .mb{opacity:0!important;pointer-events:none}
+#vite{display:flex;gap:5px;font-size:25px;color:#ffd76a;filter:drop-shadow(0 2px 3px #0008)}#vite span{transition:.4s}#vite .persa{color:#fff;opacity:.22;transform:scale(.82)}
+#centro{text-align:center;text-shadow:0 2px 6px #000a}#punti{font:400 34px/1 Lilita,sans-serif;font-variant-numeric:tabular-nums}#onda{font-size:13px;font-weight:600;color:#cfe0ef;margin-top:3px}
+#tasti{display:flex;gap:8px;justify-content:flex-end;pointer-events:auto}.film #tasti{opacity:1}
+.tondo{width:44px;height:44px;border-radius:50%;background:#0b1726a8;display:grid;place-items:center;font-size:23px}.tondo:active{transform:scale(.92)}
+#audio{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(12px + var(--sa));pointer-events:auto;z-index:6}#pausa{margin-right:52px}
+#audio.chiama{width:auto;border-radius:24px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px;background:#ffd76a;color:#1b2430}#audio.chiama:after{content:'Attiva il suono';font-size:15px;font-weight:700}
+#bre{position:absolute;left:50%;top:calc(74px + var(--sa));width:min(420px,70vw);transform:translateX(-50%);display:none;gap:5px}#bre.on{display:flex}#bre div{flex:1;height:13px;border-radius:7px;background:#0b1726c0;overflow:hidden}#bre i{display:block;height:100%;background:#d44bff;border-radius:7px}
+#basso{position:absolute;left:0;right:0;bottom:calc(14px + var(--sb));display:flex;justify-content:center;transition:opacity .4s}
+#en{width:calc(min(210px,44vw)*var(--w,1));max-width:62vw;height:16px;border-radius:9px;background:#0b1726d0;overflow:hidden;box-shadow:0 0 0 2px #ffffff30}#en i{display:block;height:100%;background:#ffd76a;transform-origin:0 50%;border-radius:9px}#en.poca i{background:#ff9d3c}#en.vuota{animation:tr .12s linear infinite}#en.vuota i{background:#ff5340}
+@keyframes tr{50%{transform:translateX(3px)}}
+#bLampo{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + var(--sb));width:74px;height:74px;border-radius:50%;pointer-events:auto;display:grid;place-items:center;font-size:36px;color:#8fa3b5;background:radial-gradient(#0b1726 0 57%,#0000 58%),conic-gradient(#ffd76a calc(var(--c,0)*1%),#ffffff2e 0);transition:color .2s}
+.film #bLampo,.zitta #bLampo,.scelta #bLampo{display:none}
+#bLampo.pronto{color:#1b2430;background:#ffd76a;animation:bat .8s ease-in-out infinite}@keyframes bat{50%{transform:scale(1.11);box-shadow:0 0 34px #ffd76a}}
+#guida{text-wrap:balance;position:absolute;left:50%;top:calc(98px + var(--sa));transform:translate(-50%,-12px);width:max-content;max-width:min(480px,86vw);text-align:center;background:#0b1726e6;border-radius:16px;padding:11px 18px;font-size:17px;line-height:1.35;font-weight:500;opacity:0;transition:.25s}#guida.on{opacity:1;transform:translate(-50%,0)}#guida b{color:#ffd76a;font-weight:700}
+#dito{position:absolute;left:-29px;top:-29px;width:58px;height:58px;opacity:0;transition:opacity .2s}#dito.on{opacity:1}#dito:before,#dito:after{content:'';position:absolute;inset:0;border-radius:50%;border:4px solid #ffd76a;animation:on 1s ease-out infinite}#dito:after{animation-delay:.5s}@keyframes on{from{transform:scale(.35);opacity:1}to{transform:scale(1.5);opacity:0}}
+.mb{position:absolute;left:-25px;top:-4px;width:50px;height:8px;border-radius:5px;background:#0b1726c8;padding:1.5px;transition:opacity .2s}.mb i{display:block;height:100%;border-radius:4px;transform-origin:0 50%;background:#ffd76a}.mb.ap{width:66px;left:-33px}.mb.ap i{background:#8fd13b}.mb.male i{background:#ff5340}
+.volo{position:absolute;transform:translate(-50%,-50%);font:400 25px/1 Lilita,sans-serif;white-space:nowrap;-webkit-text-stroke:5px #14202c;paint-order:stroke fill;animation:vo 1.15s cubic-bezier(.2,1.3,.4,1) forwards}.volo small{font-size:.75em;margin-left:5px;color:#fff}.oro{color:#ffd76a}.verde{color:#a5e84b}.rosso{color:#ff6a55}.grande{font-size:38px}.sbam{font-size:42px;color:#fff06a;--g:-7deg}.grido{font-size:21px;color:#fff}
+@keyframes vo{0%{transform:translate(-50%,-30%) scale(.3) rotate(var(--g,0));opacity:0}18%{transform:translate(-50%,-60%) scale(1.18) rotate(var(--g,0));opacity:1}32%{transform:translate(-50%,-70%) scale(1) rotate(var(--g,0))}75%{opacity:1}100%{transform:translate(-50%,-190%) scale(.95) rotate(var(--g,0));opacity:0}}
+.anello{position:absolute;left:0;top:0;border-radius:50%;box-shadow:inset 0 0 0 4px #fff;opacity:var(--o)}.anello:after{content:'';position:absolute;inset:0;border-radius:50%;transform:scale(var(--k));box-shadow:inset 0 0 0 6px color-mix(in srgb,#8fd13b calc(var(--h)*100%),#ff5340)}
+.scegli{position:absolute;left:0;top:0;border-radius:18px;box-shadow:0 0 0 5px #a5e84b,0 0 34px #a5e84b;animation:lam .7s ease-in-out infinite alternate}@keyframes lam{to{opacity:.35}}
+#cartello{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;text-shadow:0 4px 0 #14202c,0 6px 24px #000a}#cartello b{display:block;font:400 clamp(44px,9vw,84px)/1 Lilita,sans-serif}#cartello span{display:inline-block;margin-top:10px;padding:6px 16px;border-radius:14px;background:#0b1726d9;font-size:19px;font-weight:600;color:#ffd76a;text-shadow:none}#cartello span:empty{display:none}#cartello.on{animation:ca 2s forwards}@keyframes ca{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+#titolo{position:absolute;left:0;right:0;top:11%;text-align:center;opacity:0;pointer-events:none}#titolo b{display:block;font:400 clamp(52px,12.5vw,150px)/.88 Lilita,sans-serif;color:#fff;text-shadow:0 .06em 0 #7ab51d,0 .1em 0 #14202c,0 .16em .3em #000a}#titolo span{display:inline-block;margin-top:.9em;font-weight:700;font-size:16px;color:#dbe8f2;text-shadow:0 2px 8px #000}#titolo.on{animation:ti 1.75s cubic-bezier(.2,1.5,.4,1) forwards}@keyframes ti{0%{opacity:0;transform:scale(2.6)}18%{opacity:1;transform:scale(1)}84%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.08)}}
+#nome{position:absolute;left:6%;bottom:16%;opacity:0;transform:translateX(-60px);transition:.35s cubic-bezier(.2,1.4,.4,1);text-shadow:0 4px 0 #14202c,0 6px 30px #000}#nome.on{opacity:1;transform:none}#nome b{display:block;font:400 clamp(46px,9vw,108px)/.92 Lilita,sans-serif;color:#ffd76a}#nome span{display:block;margin-top:12px;font-size:clamp(17px,2.2vw,25px);font-weight:600}
+#salta{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + var(--sb));height:44px;padding:0 20px;border-radius:22px;background:#0b1726b8;font-weight:600;font-size:16px;pointer-events:none;opacity:0;transition:.3s}#salta.on{opacity:1;pointer-events:auto}
+#ui>*{z-index:2}#ui:before,#ui:after{content:'';z-index:1;position:absolute;left:0;right:0;height:0;background:#000;transition:height .45s}#ui:before{top:0}#ui:after{bottom:0}.film:not(.vert) #ui:before,.film:not(.vert) #ui:after{height:7.5vh}
+.velo{position:absolute;inset:0;display:none;pointer-events:auto;overflow-y:auto;-webkit-overflow-scrolling:touch}.velo.on{display:flex}
+#carte{flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;background:#07101ca6}#carte h2{font:400 clamp(28px,5vw,46px)/1.05 Lilita,sans-serif;text-align:center}#carte>p{font-size:17px;color:#cfe0ef;margin-bottom:12px}
+.riga{display:flex;gap:14px;max-width:900px;width:100%;justify-content:center}.carta{flex:1;max-width:270px;background:#f6f1e6;color:#1b2430;border-radius:20px;padding:18px 16px;text-align:left;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 0 #7ab51d,0 18px 34px #0009;animation:cs .45s calc(var(--i)*.08s) cubic-bezier(.2,1.4,.4,1) backwards;transition:transform .15s}.carta:hover{transform:translateY(-6px)}.carta:active{transform:translateY(5px)}@keyframes cs{from{opacity:0;transform:translateY(70px) rotate(4deg)}}
+.carta .ico{font-size:52px;color:#4f7d0c}.carta b{font:400 24px/1.05 Lilita,sans-serif}.carta span{font-size:15.5px;line-height:1.38}.carta em{font-style:normal;font-size:13px;line-height:1.35;color:#5b6875;margin-top:auto;padding-top:4px}
+#fine{align-items:center;justify-content:flex-end;padding:20px max(5vw,20px)}.pan{background:#0f1f2ef2;border-radius:26px;padding:26px 28px;width:min(420px,100%);margin:auto 0;text-align:center;animation:cs .5s cubic-bezier(.2,1.3,.4,1)}.pan h2{font:400 46px/1 Lilita,sans-serif}.pan p{font-size:16px;line-height:1.4;color:#cfe0ef;margin-top:10px}
+.stelle{display:flex;justify-content:center;gap:8px;margin:12px 0 2px}.stelle svg{width:58px;fill:#ffffff24}.stelle .si{fill:#ffd76a;animation:sl .5s calc(.35s + var(--i)*.22s) cubic-bezier(.2,1.8,.4,1) backwards}@keyframes sl{from{transform:scale(0) rotate(-90deg)}}
+.pt{font:400 58px/1 Lilita,sans-serif;color:#ffd76a;margin-top:10px}.pt span{font-size:22px;color:#fff;margin-left:8px}.num{display:flex;justify-content:space-around;margin:14px 0 4px;font-size:13.5px;color:#cfe0ef}.num b{display:block;font:400 26px/1.1 Lilita,sans-serif;color:#fff}
+.bt{display:flex;gap:10px;margin-top:16px}.bt button{flex:1;min-height:52px;border-radius:16px;font-weight:700;font-size:16.5px;padding:8px 10px}.b1{background:#7ab51d;color:#0d1a06}.b2{background:#ffffff1f}.bt button:active{transform:translateY(2px)}.casa{display:block;margin-top:16px;font-size:15px;line-height:1.4;color:#cfe0ef;text-decoration:none}.casa b{display:block;color:#a5e84b;text-decoration:underline;text-underline-offset:3px}
+#pp{align-items:center;justify-content:center;background:#07101cc4;z-index:7}#pp .pan{margin:auto;width:min(330px,90vw)}#pp .bt{flex-direction:column}#pp a{display:block;margin-top:16px;color:#cfe0ef}
+.vert .riga{flex-direction:column;align-items:center;gap:16px}.vert .carta{max-width:400px;width:100%;display:grid;grid-template-columns:50px 1fr;column-gap:14px;row-gap:3px;padding:13px 15px}.vert .carta .ico{grid-row:1/4;font-size:48px}.vert #fine{align-items:flex-end;justify-content:center;padding:14px}.vert .pan{margin:auto 0 calc(6px + var(--sb));padding:20px}.vert .pan h2{font-size:38px}.vert .pt{font-size:46px}.vert .stelle svg{width:46px}.vert #titolo{top:15%}.vert #punti{font-size:28px}.vert #vite{font-size:20px;gap:2px;padding-top:9px}
+@media (max-height:460px){.carta{padding:11px 13px;gap:4px;border-radius:16px}.carta .ico{font-size:32px}.carta b{font-size:19px}.carta span{font-size:13.5px}.carta em{font-size:12px}#carte>p{margin-bottom:6px;font-size:15px}#guida{font-size:15px;padding:7px 14px;top:76px}.pan{padding:14px 20px}.pan h2{font-size:32px}.pt{font-size:38px;margin-top:4px}.stelle{margin:4px 0}.stelle svg{width:36px}.num{margin:6px 0 0}.bt{margin-top:8px}.bt button{min-height:44px}.casa{margin-top:8px;font-size:13.5px}#bLampo{width:64px;height:64px;font-size:30px}.sbam{font-size:32px}.grande{font-size:30px}#punti{font-size:27px}#bre{top:58px;gap:3px}#bre div{height:9px}.pan p{margin-top:5px;font-size:14.5px}}
+#carica{position:fixed;inset:0;background:#0b1726;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .5s;z-index:9;text-align:center;padding:24px}#carica.via{opacity:0;pointer-events:none}#carica b{font:400 40px/1 Lilita,sans-serif}#barra{width:190px;height:8px;border-radius:5px;background:#ffffff22;overflow:hidden}#barra i{display:block;height:100%;width:4%;background:#7ab51d;transition:width .3s}#carica p{color:#cfe0ef;max-width:340px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.volo,#titolo.on,#cartello.on{animation-timing-function:linear}#bLampo.pronto{animation:none}}
+</style>
+</head>
+<body class="film">
+<canvas id="c" aria-label="Gioco 3D: difendi la casa dai ladri con il faro e le tapparelle"></canvas>
+<div id="ui">
+  <div id="alto"><div id="vite" aria-label="Oggetti di casa ancora al sicuro"></div><div id="centro"><div id="punti">0</div><div id="onda">Ondata 1 di 3</div></div><div id="tasti"><button class="tondo" id="pausa" aria-label="Pausa"><svg class="ico" viewBox="0 0 48 48" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M17 12v24M31 12v24"/></svg></button></div></div>
+  <button class="tondo" id="audio"></button>
+  <div id="bre" aria-hidden="true"><div><i></i></div><div><i></i></div><div><i></i></div></div>
+  <div id="cartello"></div>
+  <div id="titolo"><b>DIFENDI<br>LA CASA</b><span>un gioco Sunser</span></div>
+  <div id="nome"><b>Il Re<br>dei Ladri</b><span>Porta gli occhiali da sole. Di notte.</span></div>
+  <div id="dito"></div><div id="guida" role="status"></div>
+  <div id="basso"><div id="en"><i></i></div></div>
+  <button id="bLampo" aria-label="Lampo: spaventa tutti i ladri"><svg class="ico" viewBox="0 0 48 48"><path d="M27 4L10 27h12l-3 17 19-25H25z" fill="currentColor"/></svg></button>
+  <button id="salta">Salta</button>
+  <div class="velo" id="carte"></div><div class="velo" id="fine"></div>
+  <div class="velo" id="pp"><div class="pan"><h2>In pausa</h2><div class="bt"><button class="b1" id="riprendi">Riprendi</button><button class="b2" id="ricomincia">Ricomincia da capo</button></div><a href="/">Torna su sunser.it</a></div></div>
+</div>
+<div id="carica"><b>Difendi la casa</b><div id="barra"><i></i></div><p></p></div>
+<noscript><p style="position:fixed;inset:0;padding:30px;background:#0b1726">Per giocare serve JavaScript attivo.</p></noscript>
+<script defer src="/gioco3d/gioco.js"></script>
+</body>
+</html>
