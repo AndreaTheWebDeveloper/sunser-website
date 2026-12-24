@@ -40,10 +40,10 @@ const cv=$('#c'), ui=$('#ui'), suono=new Suono(); let r,W,resa,cam,S,Q={},ora=0,
 const st={}; // stato della macchina da presa
 // livelli: 3 massimo, 2 alto, 1 medio, 0 leggero, -1 leggero a risoluzione ridotta
 const LIV={3:{d:2,ms:4},2:{d:1.5,ms:4},1:{d:1.1,ms:2},0:{d:1},'-1':{d:.72}};
-function qualita(n){ Q.n=n; document.documentElement.dataset.q=n+' '+JSON.stringify(Q.prove||[]); const l=LIV[n],d=devicePixelRatio||1; Q.dpr=min(d,l.d*(touch&&n>=0?1.25:1)); Q.post=n>0; W.spot.castShadow=n>0; W.controluce.visible=n>0; W.pioggia.geometry.setDrawRange(0,n>=2?3000:n===1?2000:1100); misura() }
+function qualita(n){ Q.n=n; document.documentElement.dataset.q=n+' '+JSON.stringify(Q.prove||[]); const l=LIV[n],d=devicePixelRatio||1; Q.dpr=min(d,l.d*(touch&&n>=0?1.25:1)); Q.post=n>0; W.spot.castShadow=n>0; W.controluce.visible=n>0; W.aloni.visible=n<1; W.pioggia.geometry.setDrawRange(0,n>=2?3000:n===1?2000:1100); misura() }
 function prova(n){ // quanto ci mette davvero questa scheda grafica a disegnare un'immagine
   qualita(n); const g=r.getContext(), b=new Uint8Array(4); const f=()=>{disegna();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,b)}; f();f(); const t=performance.now(); let k=0; do{f();k++}while(k<6&&performance.now()-t<160); return (performance.now()-t)/k }
-function scegliQualita(){ st.regia={}; inq(V(.4,1.7,13.4),V(.1,2.75,0),43); camera(.016); let n=touch?2:3; for(;n>-1;n--){ const ms=prova(n); (Q.prove??=[]).push([n,+ms.toFixed(1)]); if(ms<(n>0?11.5:14)) break } st.regia=null; if(Q.n!==n) qualita(n) }
+function scegliQualita(){ st.regia={}; inq(V(.4,1.7,13.4),V(.1,2.75,0),43); camera(.016); let n=touch?2:3; for(;n>-1;n--){ const ms=prova(n); (Q.prove??=[]).push([n,+ms.toFixed(1)]); if(ms<(n>1?13:17.6)) break } st.regia=null; if(Q.n!==n) qualita(n) }
 function misura(){
   vw=innerWidth; vh=innerHeight; r.setPixelRatio(Q.dpr); r.setSize(vw,vh,false); const w=vw*Q.dpr|0,h=vh*Q.dpr|0; if(Q.post) resa.misura(w,h,LIV[Q.n].ms); r.toneMapping=Q.post?THREE.NoToneMapping:THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.15; W.sc.traverse(o=>{if(o.material)o.material.needsUpdate=true});
   const a=vw/vh, vert=a<1; cam.aspect=a; const hw=vert?5.75:a<1.5?7.6:8.7; const d=vert?21.5:15.6; let half=atan(hw/((d-2.5)*a)); half=max(half,vert?.3:.365); // apertura che fa entrare tutta la casa
@@ -287,7 +287,7 @@ function ambiente(dt,ds){
   if(!A&&Math.random()<dt*.045&&S.fase==='gioco'){ fulmine(caso(.5,1)); if(W.lampo>.3) S.ladri.forEach(l=>{if(vivo(l)&&!l.boss)l.sq=1.1}) }
   const c=W.cielo.material.uniforms; c.t.value=ora; c.alba.value=A; c.lampo.value=min(1.2,L); W.sc.fog.color.copy(cN).lerp(cA,A); W.sc.fog.density=lerp(.0135,.0085,A);
   W.luna.color.copy(lN).lerp(lA,A); W.luna.intensity=(lerp(1.55,3.1,A)+L*5)*(1-(W.scuro||0)*.8); W.emi.color.copy(eN).lerp(eA,A); W.emi.groundColor.copy(tN).lerp(tA,A); W.emi.intensity=(lerp(.62,1.55,A)+L*1.6)*(1-(W.scuro||0)*.75); W.controluce.intensity=lerp(.3,1.6,A); W.controluce.color.copy(lN).lerp(lA,A); W.sc.environmentIntensity=lerp(.55,1.0,A);
-  const lu=W.buio*(1-A*.85); LAMPE.k.value=lu*(1+.04*sin(ora*9)); W.mLamp.color.setRGB(5,2.9,1.1).multiplyScalar(max(.02,lu)); W.paese.material.color.setRGB(3.2,1.9,.7).multiplyScalar(.15+.85*lu); W.colline.material.color.setRGB(lerp(.62,2.3,A),lerp(.62,1.55,A),lerp(.62,1.25,A)); W.bagnato.value=1-.75*A;
+  const lu=W.buio*(1-A*.85); LAMPE.k.value=lu*(1+.04*sin(ora*9)); W.mLamp.color.setRGB(5,2.9,1.1).multiplyScalar(max(.02,lu)); W.mAlone.opacity=.5*lu; W.paese.material.color.setRGB(3.2,1.9,.7).multiplyScalar(.15+.85*lu); W.colline.material.color.setRGB(lerp(.62,2.3,A),lerp(.62,1.55,A),lerp(.62,1.25,A)); W.bagnato.value=1-.75*A;
   const pi=1-A, u=W.pioggia.material.uniforms; u.t.value=ora; u.k.value=pi*(1+L); W.pioggia.visible=pi>.02; W.spruzzi.material.uniforms.t.value=ora; W.spruzzi.material.uniforms.k.value=pi; W.spruzzi.visible=pi>.02&&Q.n>=0;
   // faro: testa, fascio, luce
   const f=W.faro, o=f.position, g=S.fase, on=['gioco','intro'].includes(g)?1:0; W.fOn=lerp(W.fOn??0,on||g==='posa'||g==='scelta'||g==='festa'?1:0,min(1,dt*5)); const d=v1.copy(S.mira).sub(o); const len=max(3,d.length()); d.normalize(); f.testa.rotation.order='YXZ'; f.testa.rotation.set(Math.asin(max(-1,min(1,d.y))),Math.atan2(-d.x,-d.z),0); f.testa.position.y=S.fp*.012*sin(ora*47);
@@ -298,5 +298,5 @@ function ambiente(dt,ds){
 function disegna(foto){ r.info.reset(); if(Q.post) resa.disegna(W.sc,cam); else { r.setRenderTarget(null); r.render(W.sc,cam) } }
 let ult=0, mm=[], calo=0; function giro(t){ requestAnimationFrame(giro); if(TEST&&window.G.fermo){ ult=t; return } const dt=min(.05,(t-ult)/1000||.016); const vero=t-ult; ult=t; if(S.pausa&&Q.ferma) return; aggiorna(dt); disegna(); Q.ferma=S.pausa;
   // se il dispositivo fatica, si abbassa la qualita' un gradino alla volta
-  if(!document.hidden&&vero<400&&!par.has('q')){ mm.push(vero); if(mm.length>70){ mm.sort((a,b)=>a-b); const m=mm[45]; mm=[]; if(m>23&&Q.n>-1&&++calo>(m>32?0:1)){ calo=0; qualita(Q.n-1) } else if(m<=23) calo=0 } } }
+  if(!document.hidden&&vero<400&&!par.has('q')){ mm.push(vero); if(mm.length>70){ mm.sort((a,b)=>a-b); const m=mm[45]; mm=[]; if(m>21.5&&Q.n>-1&&++calo>(m>32?0:1)){ calo=0; qualita(Q.n-1) } else if(m<=21.5) calo=0 } } }
 avvia();
