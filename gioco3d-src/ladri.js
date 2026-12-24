@@ -1,6 +1,6 @@
 // Personaggi: scheletro, pose e recitazione (tutto animato dal codice).
 import * as THREE from 'three';
-import {geo,mat,mesh,V,lerp,sm} from './mondo.js';
+import {geo,mat,mesh,V,lerp,sm,lampade} from './mondo.js';
 const FAT={ladro:1,corridore:.82,lanciatore:1.2,scalatore:.92,re:1.42};
 const riserva={};
 export function creaLadro(tipo,W){
@@ -9,7 +9,7 @@ export function creaLadro(tipo,W){
   const su={hips:'root',chest:'hips',head:'chest',armL:'chest',foreL:'armL',armR:'chest',foreR:'armR',legL:'hips',shinL:'legL',legR:'hips',shinR:'legR',eyes:'head',mouth:'head',sack:'chest',brow:'head'}, b={}, L=[];
   for(const k in abs){ const o=b[k]=new THREE.Bone(); L.push(o); const p=su[k]; if(p){ o.position.set(...abs[k].map((v,i)=>v-abs[p][i])); b[p].add(o) } }
   const m=mat({roughness:.72}), u={luce:{value:0},colpo:{value:0}};
-  m.onBeforeCompile=h=>{ Object.assign(h.uniforms,u); h.fragmentShader='uniform float luce,colpo;\n'+h.fragmentShader.replace('#include <opaque_fragment>','float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);outgoingLight+=rim*(vec3(.20,.34,.62)*.75+vec3(1.,.8,.45)*luce*.5)*(.35+diffuseColor.rgb);outgoingLight=mix(outgoingLight,vec3(3.2),colpo);\n#include <opaque_fragment>') };
+  m.onBeforeCompile=h=>{ lampade(h); Object.assign(h.uniforms,u); h.fragmentShader='uniform float luce,colpo;\n'+h.fragmentShader.replace('#include <opaque_fragment>','float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);outgoingLight+=rim*(vec3(.20,.34,.62)*.75+vec3(1.,.8,.45)*luce*.5)*(.35+diffuseColor.rgb);outgoingLight=mix(outgoingLight,vec3(3.2),colpo);\n#include <opaque_fragment>') };
   const k=new THREE.SkinnedMesh(geo(tipo),m); k.frustumCulled=false; k.castShadow=k.receiveShadow=true; k.add(b.root); k.updateMatrixWorld(true); k.bind(new THREE.Skeleton(L));
   const g=new THREE.Group(); g.add(k); const om=new THREE.Mesh(W.gOmbra,W.mOmbra); om.renderOrder=1; W.sc.add(g,om); g.rotation.order='YXZ';
   const l={tipo,g,k,b,u,om,p:null,ry:0,sq:1,

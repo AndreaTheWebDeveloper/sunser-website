@@ -17,23 +17,26 @@ export function geo(n){
   if(s){const si=new Uint8Array(e.v*4),sw=new Uint8Array(e.v*4);for(let i=0;i<e.v;i++){si[i*4]=s[i*3];si[i*4+1]=s[i*3+1];sw[i*4]=s[i*3+2];sw[i*4+1]=255-s[i*3+2]}g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4,true))}
   g.setIndex(new THREE.BufferAttribute(ix,1)); g.computeBoundingSphere(); return geos[n]=g;
 }
-export const mat=(o={})=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:0,...o});
+// Le tre lampade fisse si calcolano per vertice invece che per pixel: stessa atmosfera, molto meno lavoro per la scheda grafica.
+export const LAMPE={v:{value:[V(0,2.5,1.5),V(-6.35,3.2,1.5),V(6.35,3.2,1.5)]},k:{value:1}};
+export function lampade(h){ h.uniforms.lampP=LAMPE.v; h.uniforms.lampK=LAMPE.k; h.vertexShader='uniform vec3 lampP[3];uniform float lampK;varying float vLume;\n'+h.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  {vec3 lp=(modelMatrix*vec4(transformed,1.)).xyz,ln=normalize(mat3(modelMatrix)*objectNormal);vLume=0.;for(int i=0;i<3;i++){vec3 q=lampP[i]-lp;float d=max(length(q),.25);float R=i==0?8.:9.;float w=clamp(1.-pow(d/R,4.),0.,1.);vLume+=max(0.,dot(ln,q/d)*.88+.12)*pow(d,-1.7)*w*w*(i==0?13.:15.);}vLume*=lampK*.318;}`);
+  h.fragmentShader='varying float vLume;\n'+h.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.456,.133)*vLume;') }
+export const mat=(o={})=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:0,...o});m.onBeforeCompile=h=>lampade(h);return m};
 export const mesh=(n,m)=>new THREE.Mesh(geo(n),m);
 function tela(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 export const WW=1.5, WH=1.66, KF=1.3; // KF: luce delle finestre
 export function creaMondo(r){
   const sc=new THREE.Scene(), W={sc}; sc.fog=new THREE.FogExp2(0x0e1c33,.0135);
-  W.cielo=new THREE.Mesh(new THREE.SphereGeometry(150,40,24),cielo()); W.cielo.renderOrder=-5; W.cielo.frustumCulled=false; sc.add(W.cielo);
+  W.cielo=new THREE.Mesh(new THREE.SphereGeometry(150,40,24),cielo()); W.cielo.renderOrder=1; W.cielo.frustumCulled=false; sc.add(W.cielo);
   // riflessi ambientali
   {const e=new THREE.Scene(),g=new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 d;void main(){vec3 v=normalize(d);vec3 c=mix(vec3(.10,.17,.30),vec3(.02,.04,.10),max(0.,v.y));c=mix(c,vec3(.03,.045,.035),step(v.y,0.));c+=vec3(2.4,2.6,3.)*smoothstep(.985,.995,dot(v,normalize(vec3(-.4,.5,.8))));c+=vec3(2.2,1.3,.55)*smoothstep(.96,1.,dot(v,normalize(vec3(.2,.1,-1.))));gl_FragColor=vec4(c,1.);}`}));e.add(g);const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(e,.03).texture;sc.environmentIntensity=.55}
   // luci
   W.luna=new THREE.DirectionalLight(0x9dbcff,1.55); W.luna.position.set(-11,17,13); W.luna.castShadow=true; const s=W.luna.shadow; s.mapSize.set(2048,2048); s.camera.left=-15; s.camera.right=15; s.camera.top=15; s.camera.bottom=-12; s.camera.near=1; s.camera.far=50; s.bias=-.0006; s.normalBias=.05; s.radius=3; sc.add(W.luna,W.luna.target);
   W.emi=new THREE.HemisphereLight(0x5577b8,0x26321f,.62); sc.add(W.emi);
   W.controluce=new THREE.DirectionalLight(0x7fb0ff,.3); W.controluce.position.set(-10,9,-15); sc.add(W.controluce);
-  const pl=(x,y,z,i,d,c=0xffb466)=>{const l=new THREE.PointLight(c,i,d,1.7);l.position.set(x,y,z);l.userData.i=i;sc.add(l);return l};
-  W.lamp=[pl(0,2.5,1.5,13,8),pl(-6.35,3.2,1.5,15,9),pl(6.35,3.2,1.5,15,9)];
   // edificio e giardino: bagnati quando piove
-  W.bagnato={value:1}; const mS=mat({roughness:.86}); mS.onBeforeCompile=h=>{h.uniforms.bagnato=W.bagnato;h.vertexShader='varying vec3 wq;\n'+h.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwq=position;');h.fragmentShader='varying vec3 wq;uniform float bagnato;\n'+h.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nroughnessFactor=mix(roughnessFactor,.46,bagnato*(1.-smoothstep(7.,9.5,abs(wq.x)))*step(-1.,wq.z)*smoothstep(.55,.95,inverseTransformDirection(normal,viewMatrix).y));diffuseColor.rgb*=1.-.22*bagnato;')};
+  W.bagnato={value:1}; const mS=mat({roughness:.86}); mS.onBeforeCompile=h=>{lampade(h);h.uniforms.bagnato=W.bagnato;h.vertexShader='varying vec3 wq;\n'+h.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwq=position;');h.fragmentShader='varying vec3 wq;uniform float bagnato;\n'+h.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nroughnessFactor=mix(roughnessFactor,.46,bagnato*(1.-smoothstep(7.,9.5,abs(wq.x)))*step(-1.,wq.z)*smoothstep(.55,.95,inverseTransformDirection(normal,viewMatrix).y));diffuseColor.rgb*=1.-.22*bagnato;')};
   // normal_fragment_maps viene prima di lights_physical: la rugosita' modificata viene usata
   W.scena=mesh('scena',mS); W.scena.castShadow=W.scena.receiveShadow=true; sc.add(W.scena);
   const gp=new THREE.Mesh(new THREE.PlaneGeometry(260,200),new THREE.MeshStandardMaterial({color:0x1d3a1c,roughness:.95})); gp.rotation.x=-Math.PI/2; gp.position.set(0,-.14,-20); gp.receiveShadow=false; sc.add(gp);
@@ -67,7 +70,6 @@ export function creaMondo(r){
   W.pioggia=pioggia(1500); W.spruzzi=spruzzi(260); sc.add(W.pioggia,W.spruzzi);
   // faro
   const f=W.faro=new THREE.Group(); f.g=new THREE.Group(); W.mFaro=mat({roughness:.42,metalness:.15}); f.testa=new THREE.Group(); f.testa.add(mesh('faro_testa',W.mFaro)); W.mVetro=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide}); f.testa.add(mesh('faro_vetro',W.mVetro)); f.add(f.testa,mesh('faro_base',W.mFaro)); sc.add(f);
-  W.luceFaro=new THREE.PointLight(0xffe2ad,0,2.6,1.5); f.testa.add(W.luceFaro); W.luceFaro.position.set(0,.5,-.8);
   W.spot=new THREE.SpotLight(0xffeec2,0,60,.13,.45,.9); W.spot.castShadow=true; W.spot.shadow.mapSize.set(1024,1024); W.spot.shadow.camera.near=2.5; W.spot.shadow.bias=-.0012; W.spot.shadow.normalBias=.03; W.spot.shadow.radius=2.5; sc.add(W.spot,W.spot.target);
   W.cono=fascio(); sc.add(W.cono);
   // ombre morbide sotto i personaggi
