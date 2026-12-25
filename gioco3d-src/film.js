@@ -16,7 +16,7 @@ export function creaFilm(K){
 
   // =============== ANIMAZIONE INIZIALE: 25 s, tagli sulle battute (120 bpm = una battuta ogni 2 s) ===============
   function intro(fine){
-    const s=S(); s.comparse=[]; W.tempo('pioggia',true); W.buio=W.buioT=1; s.accendi=0; W.scuro=0; W.faro.visible=false; const [a,b,c,d]=['ladro','corridore','scalatore','lanciatore'].map(t=>attore(t,0,-40,0)), re=attore('re',0,-40,0), T=[a,b,c,d]; [...T,re].forEach(via); const sale=[];
+    const s=S(); s.comparse=[]; W.tempo('pioggia',true); W.buio=W.buioT=1; s.accendi=0; W.scuro=0; W.faro.visible=false; const [a,b,c,d]=['ladro','corridore','scalatore','talpa'].map(t=>attore(t,0,-40,0)), re=attore('re',0,-40,0), T=[a,b,c,d]; [...T,re].forEach(via); const sale=[];
     regia([
      {d:4,agg(u){const k=io(u);inq(m3(V(-3.4,7.8,25),V(-1.1,3.1,18.4),k),m3(V(-24,30,-27),V(0,3.2,0),k),lerp(38,41,k))},ev:[[.7,()=>didascalia('Castelli Romani, ore 3.07','luogo')],[2.5,()=>{W.saetta(V(-34,46,-62),V(-27,9,-62),{w:.16,k:.8});setTimeout(()=>suono.suona('tuono',.6),350)}],[3.6,()=>didascalia('')]]},
      {d:2,prima(){T.forEach((l,i)=>{metti(l,-7.0-i*1.35,2.15+(i%2)*.4,PI/2,'furtivo',2*PI,1.55);l.fase=i%2?PI/2:-PI/2})},agg(u){inq(V(-3.5+.2*u,.48,5.3),V(-4.95+.25*u,.72,2.6),40)}},
@@ -26,7 +26,7 @@ export function creaFilm(K){
      {d:.5,prima(){via(re);metti(b,-1.4,4.6,-.05,'corsa',13,0,8)},agg(u){inq(V(-.9,.75,9.2),V(-1.4,1.05,4),46)}},
      {d:.5,prima(){via(b);metti(c,-3.36,.5,PI,'sale',11);c.alt=2.0},agg(u,t,dt){c.alt=2+t*2.6;inq(V(-5.4,2.5,3.6),V(-3.2,3.6+t,0),42)},dopo(){c.alt=null;via(c)}},
      {d:.5,prima(){metti(a,2.35,1.15,PI,'scassa',15);a.arnese(true)},agg(u){inq(V(4.0,1.75,3.0),V(2.4,1.5,.3),40)},ev:[[.08,()=>scintille(V(2.35,1.5,.35))],[.3,()=>scintille(V(2.35,1.4,.35))]]},
-     {d:.5,prima(){via(a);a.arnese(false);metti(d,.2,4.2,.05,'lancia',4);const m=K.sasso();m.position.set(.1,1.7,5);W.sc.add(m);d.pietra=m},agg(u){d.pietra.position.set(.1+.18*u,1.75+.15*u,5+4.9*u*u);d.pietra.rotation.x+=.3;inq(V(.3,1.7,10),V(.15,1.35,4),44)},dopo(){W.sc.remove(d.pietra);K.scossa(.12);W.flash=.35}},
+     {d:.5,prima(){via(a);a.arnese(false);metti(d,.1,6.2,.05,'sbuca',3);d.mucchio(true);d.terra.position.set(.1,0,6.3);d.terra.scale.setScalar(1.35);W.sbuffo(V(.1,.2,6.3),26,{c:[[.2,.11,.06],[.32,.2,.1]],v:3.4,vy:2.6,g:11,s:.2,d:.9});suono.suona('scava',1.6)},agg(u){d.alt=-1.15+.72*(1-(1-min(1,u*2.4))**3);inq(V(.75,.62,9.0),V(.1,.62,6.2),40)},dopo(){d.alt=null;d.mucchio(false);d.terra.scale.setScalar(1);W.flash=.35}},
      {d:2.9,prima(){const X=[-3.3,-1.35,1.3,3.4];T.forEach((l,i)=>{metti(l,X[i],9.3+(i%2)*.4,PI,'furtivo',2*PI,0,-.75);l.arnese(i!==3);l.fase=i*1.5});metti(re,5.7,8.8,PI*.96,'marcia',PI,0,-.7)},agg(u,t){inq(V(.7-.7*u,1.5+.3*u,14.3-1.1*u),V(.1,2.75,0),43);if(t>2)[...T,re].forEach(l=>{l.vz=0;l.vf=1.4;l.posa=l===re?'sfida':'fermo'})},
       ev:[[.5,()=>{spegni('ul');K.scossa(.05)}],[1,()=>{spegni('ur');K.scossa(.06)}],[1.5,()=>{spegni('gl');spegni('gr',0);K.scossa(.07)}],[2,()=>{spegni('porta');W.buioT=0;K.scossa(.16);suono.suona('scarico')}]]},
      {d:1.1,prima(){W.buio=W.buioT=0;s.fp=0;W.faro.visible=true},agg(u){const p=W.faro.position,k=W.faro.scale.x;inq(p.clone().add(V(1.05*k,-.55*k,-(2.8-.55*u)*k)),p.clone().add(V(0,.06*k,0)),38);s.mira.set(p.x+.5,p.y,p.z-8);s.mt.copy(s.mira)}},

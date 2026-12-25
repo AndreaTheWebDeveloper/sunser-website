@@ -1,8 +1,10 @@
 // Personaggi: scheletro, pose e recitazione (tutto animato dal codice).
 import * as THREE from 'three';
 import {geo,mat,mesh,V,lerp,sm,lampade} from './mondo.js';
-const FAT={demolitore:1.5,ladro:1,corridore:.82,lanciatore:1.2,scalatore:.92,re:1.42};
+const FAT={demolitore:1.5,ladro:1,corridore:.82,talpa:1.2,scalatore:.92,re:1.42};
 const riserva={};
+// mucchietto di terra smossa della talpa
+let gT; const gTerra=()=>{ if(gT) return gT; const g=gT=new THREE.IcosahedronGeometry(.62,2), p=g.attributes.position, c=new Float32Array(p.count*3); for(let i=0;i<p.count;i++){ const x=p.getX(i),y=p.getY(i),z=p.getZ(i), k=1+.16*Math.sin(x*9+1)*Math.sin(z*8+2)+.1*Math.sin(y*13+x*5); p.setXYZ(i,x*k,Math.max(-.1,y*.62*k),z*k); const q=.75+.5*Math.abs(Math.sin(x*23+z*17+y*9)); c.set([.36*q,.215*q,.11*q],i*3) } g.setAttribute('color',new THREE.BufferAttribute(c,3)); g.computeVertexNormals(); return g };
 export function creaLadro(tipo,W){
   const r=riserva[tipo]?.pop(); if(r){ r.g.visible=true; r.reset(); return r }
   const f=FAT[tipo], ax=.235*f+.055, lx=.125*f, abs={root:[0,0,0],hips:[0,.42,0],chest:[0,.72,0],head:[0,1,0],armL:[ax,.84,0],foreL:[ax+.045,.65,0],armR:[-ax,.84,0],foreR:[-ax-.045,.65,0],legL:[lx,.42,0],shinL:[lx,.24,0],legR:[-lx,.42,0],shinR:[-lx,.24,0],eyes:[0,1.365,.3],mouth:[0,1.115,.29],sack:[0,1,-.3],brow:[0,1.495,.315]};
@@ -10,13 +12,13 @@ export function creaLadro(tipo,W){
   for(const k in abs){ const o=b[k]=new THREE.Bone(); L.push(o); const p=su[k]; if(p){ o.position.set(...abs[k].map((v,i)=>v-abs[p][i])); b[p].add(o) } }
   const m=mat({roughness:.72}), u={luce:{value:0},colpo:{value:0}};
   m.onBeforeCompile=h=>{ lampade(h,0); Object.assign(h.uniforms,u); h.fragmentShader='uniform float luce,colpo;\n'+h.fragmentShader.replace('#include <opaque_fragment>','float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);outgoingLight+=rim*(vec3(.20,.34,.62)*.75+vec3(1.,.8,.45)*luce*.5)*(.35+diffuseColor.rgb);outgoingLight=mix(outgoingLight,vec3(3.2),colpo);\n#include <opaque_fragment>') };
-  const k=new THREE.SkinnedMesh(geo(tipo),m); k.frustumCulled=false; k.castShadow=k.receiveShadow=true; k.add(b.root); k.updateMatrixWorld(true); k.bind(new THREE.Skeleton(L));
+  const k=new THREE.SkinnedMesh(geo(tipo==='talpa'?'lanciatore':tipo),m); k.frustumCulled=false; k.castShadow=k.receiveShadow=true; k.add(b.root); k.updateMatrixWorld(true); k.bind(new THREE.Skeleton(L));
   const g=new THREE.Group(); g.add(k); const om=new THREE.Mesh(W.gOmbra,W.mOmbra); om.renderOrder=1; W.sc.add(g,om); g.rotation.order='YXZ';
   const l={tipo,g,k,b,u,om,p:null,ry:0,sq:1,
-    reset(){ this.fase=Math.random()*6; this.p=null; this.sq=1; u.luce.value=u.colpo.value=0; g.scale.setScalar(this.taglia=tipo==='re'?2.05:tipo==='demolitore'?1.72:1); g.rotation.set(0,0,0); this.piede&&(this.piede.visible=false); om.visible=true; if(this.occ){this.occ.visible=true} if(this.cor){this.cor.visible=true} if(this.mazza){this.mazza.visible=true;this.masc.rotation.x=0} b.sack.visible=true },
-    via(){ g.visible=om.visible=false; (riserva[tipo]??=[]).push(this) },
+    reset(){ this.fase=Math.random()*6; this.p=null; this.sq=1; u.luce.value=u.colpo.value=0; g.scale.setScalar(this.taglia=tipo==='re'?2.05:tipo==='demolitore'?1.72:tipo==='talpa'?1.12:1); g.rotation.set(0,0,0); this.piede&&(this.piede.visible=false); om.visible=true; if(this.occ){this.occ.visible=true} if(this.cor){this.cor.visible=true} if(this.mazza){this.mazza.visible=true;this.masc.rotation.x=0} b.sack.visible=true },
+    via(){ g.visible=om.visible=false; if(this.terra) this.terra.visible=false; (riserva[tipo]??=[]).push(this) },
     arnese(v){ if(!this.piede){ this.piede=mesh('piedeporco',new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.4})); this.piede.position.set(-.005,-.225,.03); this.piede.rotation.x=1.35; b.foreR.add(this.piede) } this.piede.visible=v },
-    sasso(v){ if(!this.sas){ this.sas=mesh('sasso',mat({roughness:.9})); this.sas.position.set(0,-.33,.02); this.sas.castShadow=true; b.foreR.add(this.sas) } this.sas.visible=v },
+    mucchio(v){ if(!this.terra){ this.terra=new THREE.Mesh(gTerra(),mat({roughness:1,flatShading:true})); this.terra.castShadow=this.terra.receiveShadow=true; W.sc.add(this.terra) } this.terra.visible=v },
     bottino(v){ if(!this.bot){ this.bot=mesh('refurtiva',mat({roughness:.6})); this.bot.position.set(0,-.32,-.36); this.bot.scale.setScalar(.95); this.bot.castShadow=true; b.chest.add(this.bot) } this.bot.visible=v } };
   if(tipo==='re'){ l.occ=mesh('occhiali',new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.08,clearcoat:1,envMapIntensity:3})); l.occ.position.y=-1; b.head.add(l.occ); l.cor=mesh('corona',new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.75,envMapIntensity:3})); l.cor.position.set(0,.62,-.02); l.cor.rotation.x=-.08; l.cor.castShadow=true; b.head.add(l.cor) }
   if(tipo==='demolitore'){ l.masc=mesh('maschera',new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.35,metalness:.4,envMapIntensity:2})); l.masc.position.set(0,.33,0); l.masc.castShadow=true; b.head.add(l.masc); l.mazza=mesh('mazza',mat({roughness:.45,metalness:.3})); l.mazza.position.set(0,-.25,.06); l.mazza.rotation.x=1.5; l.mazza.castShadow=true; b.foreR.add(l.mazza); l.occ=l.masc }
@@ -42,7 +44,7 @@ export const POSE={
   batte(f){const p=Z();p.cx=.8;p.bx=-1.15;p.fx=-.1;p.ax=-1.1;p.ex=-.35;p.az=-.12;p.bz=-.12;p.lx=-.7;p.sx=.6;p.mx=.5;p.tx=.2;p.kx=-.5;p.bo=1.5;return p},
   sbircia(f){const p=Z();p.cx=.12;p.kx=-.1;p.ky=.5*sin(f*.9);p.kz=.14*sin(f*1.7);p.ax=-1.5;p.bx=-1.5;p.ex=p.fx=-1.2;p.oc=1.12;p.bo=.6;return p},
   scavalca(f){const p=Z();p.cx=.9;p.ax=-2.3;p.bx=-2.3;p.lx=.5;p.mx=-1;p.tx=1.2;p.kx=-.4;return p},
-  sbuca(f){const p=Z();p.cx=1.1;p.ax=p.bx=-2.4;p.lx=.4;p.mx=.4;p.kx=-.6;return p},
+  sbuca(f){const p=Z();p.cx=.1;p.ky=.75*sin(f*1.5);p.kz=.1*sin(f*2.3);p.kx=-.12;p.ax=p.bx=-1.15;p.az=p.bz=.75;p.ex=p.fx=-.5;p.oc=1.2;p.bo=.7;return p},
   volo(f){const p=Z();p.az=2+.3*sin(f*3);p.bz=2+.3*cos(f*3);p.lx=-.8+.3*sin(f*3);p.mx=-.8-.3*sin(f*3);p.sx=p.tx=.6;p.oc=1.45;p.bo=2.7;p.br=-.8;return p},
 };
 export function posa(l,nome,dt,opz){
