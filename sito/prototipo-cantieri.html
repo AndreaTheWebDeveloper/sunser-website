@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Sunser Cantieri (prototipo)</title>
+<meta name="robots" content="noindex,nofollow"/>
+<meta name="theme-color" content="#1e2326"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Cantieri"/>
+<link rel="manifest" href="/cantieri/manifest.json"/>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"/>
+<link rel="apple-touch-icon" href="/cantieri/icona-192.png"/>
+<link rel="stylesheet" href="/fonts/inter.css"/>
+<style>
+:root{--fondo:#e8ecef;--carta:#fff;--ink:#1e2326;--grigio:#56616a;--riga:#cdd5da;--verde:#7ab51d;--verdeS:#3d6600;--verdeC:#eaf4da;--ambra:#8f4a00;--ambraC:#fdeed8;--rosso:#a81e1e}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:400 17px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--fondo);min-height:100dvh;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+:focus-visible{outline:3px solid #2468b0;outline-offset:2px}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:27px;line-height:1.15;font-weight:750;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.sec{margin:30px 0 10px}
+.pic{font-size:15px;color:var(--grigio)}
+/* struttura */
+.proto{background:var(--ink);color:#dfe5e9;font-size:14px;padding:calc(7px + env(safe-area-inset-top)) 16px 7px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.proto button{color:#fff;font-weight:650;text-decoration:underline;text-underline-offset:3px;padding:6px 0;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:22px 16px 120px}
+.testa{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.indietro{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--grigio);padding:8px 12px 8px 0;margin:-10px 0 8px}
+nav{position:fixed;inset:auto 0 0;background:var(--carta);border-top:1px solid var(--riga);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;color:var(--grigio);padding:7px 2px;border-radius:8px}
+nav button.on{color:var(--verdeS);background:var(--verdeC)}
+/* cantieri */
+.lista{background:var(--carta);border-radius:12px;overflow:hidden}
+.lista>*+*{border-top:1px solid var(--riga)}
+.voce{display:flex;width:100%;gap:12px;align-items:center;padding:15px 16px;min-height:60px}
+.voce>span:first-child,.cresci{flex:1;min-width:0}
+.voce b{display:block;font-size:18px;font-weight:680;line-height:1.25}
+button.voce:active{background:#f3f6f8}
+.stato{display:block;font-size:15px;margin-top:4px;color:var(--grigio)}
+.stato.ok{color:var(--verdeS);font-weight:600}
+.stato.manca{color:var(--ambra);font-weight:600}
+/* bottoni */
+.b{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:12px 20px;border-radius:10px;font-weight:680;width:100%;background:var(--carta);border:1.5px solid var(--riga);text-align:center}
+.b.si{background:var(--verde);border-color:var(--verde);color:#14200a}
+.b.scuro{background:var(--ink);border-color:var(--ink);color:#fff}
+.b.corto{width:auto;min-height:46px;padding:9px 15px;font-size:16px}
+.b.no{color:var(--rosso)}
+.b:active{transform:translateY(1px)}
+.fila{display:flex;gap:10px;flex-wrap:wrap}
+.fila>.b{flex:1 1 140px}
+.fisso{position:fixed;inset:auto 0 0;background:var(--carta);border-top:1px solid var(--riga);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:6}
+.fisso>div{max-width:608px;margin:0 auto}
+/* modulo */
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:9px 15px;border-radius:8px;background:var(--carta);border:1.5px solid var(--riga);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip small{font-weight:500;font-size:13px;opacity:.75}
+.ore{display:flex;align-items:center;gap:6px;background:var(--carta);border-radius:12px;padding:8px}
+.ore output{flex:1;text-align:center;font-size:30px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ore button{width:60px;height:56px;border-radius:8px;background:var(--fondo);font-size:28px;font-weight:600;text-align:center;line-height:1}
+.ore.mini{padding:5px 5px 5px 14px}
+.ore.mini span{flex:1;font-weight:600}
+.ore.mini output{flex:0 0 74px;font-size:19px}
+.ore.mini button{width:48px;height:46px;font-size:23px}
+.campo{display:block;width:100%;background:var(--carta);border:1.5px solid var(--riga);border-radius:10px;padding:13px 14px;font-size:17px}
+textarea.campo{min-height:92px;resize:vertical}
+label.et{display:block;font-weight:650;margin:18px 0 7px}
+.testo-b{color:var(--verdeS);font-weight:650;padding:11px 0;text-decoration:underline;text-underline-offset:3px}
+.spunta{display:flex;gap:13px;align-items:flex-start;padding:14px 16px;width:100%;min-height:54px}
+.spunta i{flex:none;width:26px;height:26px;border:2px solid #8b979f;border-radius:6px;display:grid;place-items:center;color:transparent;font-style:normal}
+.spunta i svg{width:18px;height:18px;stroke-width:3.2}
+.spunta[aria-checked=true] i{background:var(--verde);border-color:var(--verde);color:#14200a}
+.spunta[aria-checked=true] .t{text-decoration:line-through;color:var(--grigio)}
+.err{color:var(--rosso);font-weight:600;margin-top:9px}
+.foto{display:flex;gap:9px;flex-wrap:wrap}
+.foto img{width:92px;height:92px;object-fit:cover;border-radius:8px;display:block}
+.foto div{position:relative}.foto div button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font-weight:700}
+/* rapporto */
+.rap{padding:15px 16px}
+.rap p{margin-top:6px}
+.rap .capo{display:flex;justify-content:space-between;gap:10px;font-weight:680}
+.rap .foto{margin-top:10px}
+/* titolare */
+.numeri{display:flex;background:var(--ink);color:#fff;border-radius:12px;margin-bottom:22px}
+.numeri div{flex:1;padding:15px 14px;font-size:14px;line-height:1.3;color:#c5ced4}
+.numeri div+div{border-left:1px solid #3d454b}
+.numeri b{display:block;font-size:29px;line-height:1.1;color:#fff;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.giorno{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:14px}
+.giorno h1{flex:1;font-size:23px}
+.giorno button{width:50px;height:50px;border-radius:9px;background:var(--carta);display:grid;place-items:center}
+.giorno button:disabled{opacity:.35}
+.avviso{background:var(--ambraC);color:#6b3700;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.avviso b{color:#4f2800}
+.avviso .b{margin-top:11px}
+.vetri{display:flex;gap:3px;height:46px;margin-top:11px;border:3px solid #8b979f;background:#8b979f;border-radius:3px}
+.vetri span{flex:1;background:#dbe8ef;display:flex;align-items:flex-end}
+.vetri span i{display:block;width:100%;background:var(--verde)}
+.vetriL{display:flex;justify-content:space-between;font-size:13px;color:var(--grigio);margin-top:4px}
+.barra{height:9px;background:#d8dfe3;border-radius:2px;overflow:hidden;margin:9px 0 5px}
+.barra i{display:block;height:100%;background:var(--verde)}
+.barra.oltre i{background:#c96b00}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:14px;color:var(--grigio);font-weight:600;text-align:right;padding:11px 8px}
+td{padding:13px 8px;border-top:1px solid var(--riga);text-align:right;vertical-align:top;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:16px;white-space:normal}
+th:last-child,td:last-child{padding-right:16px}
+tfoot td{font-weight:750}
+.foglio{position:fixed;inset:0;background:rgba(20,26,30,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.foglio>div{background:var(--fondo);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.qr{background:#fff;border-radius:12px;padding:14px;width:220px;margin:16px auto}
+.qr svg{display:block;width:100%;height:auto}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:9px;font-weight:600;z-index:30;width:max-content;max-width:90vw}
+/* ingresso */
+.ingresso{max-width:420px;padding-top:34px}
+.ingresso img{width:150px;margin:0 0 20px;display:block;border-radius:8px}
+.pin{display:flex;gap:14px;justify-content:center;margin:26px 0}
+.pin i{width:19px;height:19px;border-radius:50%;border:2px solid var(--ink)}.pin i.on{background:var(--ink)}
+.tasti{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.tasti button{height:64px;background:var(--carta);border-radius:10px;font-size:25px;font-weight:600;text-align:center}
+@media(min-width:900px){
+ .foglio{align-items:center}.foglio>div{border-radius:16px}
+ body.tit nav{inset:0 auto 0 0;width:200px;flex-direction:column;border-top:0;border-right:1px solid var(--riga);padding:64px 12px;gap:4px}
+ body.tit nav button{flex:none;flex-direction:row;font-size:16px;gap:11px;padding:13px 14px}
+ body.tit .proto{position:relative;z-index:6}
+ body.tit main{max-width:900px;margin-left:max(230px,calc(50vw - 350px));padding-bottom:50px}
+ body.tit .due{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+ body.tit .due>.lista+.lista{margin-top:0!important}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="proto"><span>Prototipo, dati inventati</span><button data-a="cambia">Cambia vista</button></div>
+<main id="m"></main>
+<nav id="n" hidden></nav>
+<div id="f"></div>
+<script src="/vendor/qrcode/qrcode.js"></script>
+<script>
+'use strict';
+const K='sunser-cantieri-proto-1', $=s=>document.querySelector(s);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={
+ giu:'M9 5l7 7-7 7',ind:'M15 5l-7 7 7 7',ok:'M5 12.5l4.5 4.5L19 7.5',oggi:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',casa:'M4 20V9l8-5 8 5v11zM9 20v-7h6v7',euro:'M18 6.5A7 7 0 1 0 18 17.5M4 10.5h9M4 13.5h9',gente:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 6.200M18 14.5c2 .8 3 2.800 3 5.5',foto:'M4 8h4l1.5-3h5L16 8h4v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',mappa:'M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',piu:'M12 5v14M5 12h14'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+/* date e numeri */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const da=s=>{const [a,b,c]=s.split('-');return new Date(+a,b-1,+c,12)};
+const piu=(s,n)=>{const d=da(s);d.setDate(d.getDate()+n);return iso(d)};
+const oggi=()=>iso(new Date());
+const num=(n,d=1)=>n.toLocaleString('it-IT',{maximumFractionDigits:d,useGrouping:'always'});
+const eur=n=>num(Math.round(n),0)+' €';
+const giornoN=s=>s===oggi()?'Oggi':s===piu(oggi(),-1)?'Ieri':da(s).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
+const breve=s=>da(s).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+const uid=()=>Math.random().toString(36).slice(2,9);
+const LAV=['Rilievo misure','Smontaggio','Falsi telai','Posa','Sigillatura','Regolazione','Opere in ferro','Trasporto','Pulizia'];
+/* dati inventati */
+function esempio(){
+ const t=oggi(), g=[]; for(let d=piu(t,-1);g.length<14;d=piu(d,-1)){const w=da(d).getDay(); if(w&&w!==6&&!/-(12-25|12-26|01-01|01-06)$/.test(d)) g.push(d)}
+ const persone=[['p1','Luca B.'],['p2','Marco T.'],['p3','Stefano P.'],['p4','Davide R.'],['p5','Ionut M.'],['p6','Paolo C.'],['p7','Simone V.'],['p8','Matteo F.']].map(([id,nome])=>({id,nome,stato:id==='p8'?'invitato':'attivo'}));
+ const cantieri=[
+  {id:'c1',nome:'Villa dei Pini',luogo:'Frascati',lavoro:'12 infissi in alluminio e portoncino',previste:160,aperto:true},
+  {id:'c2',nome:'Condominio Aurora',luogo:'Ciampino',lavoro:'Sostituzione finestre scala B',previste:220,aperto:true},
+  {id:'c3',nome:'Attico Belvedere',luogo:'Marino',lavoro:'Pergola e vetrata scorrevole',previste:70,aperto:true},
+  {id:'c4',nome:'Negozio in piazza',luogo:'Grottaferrata',lavoro:'Vetrina e serranda',previste:40,aperto:true,finito:{da:'p6',data:g[0]}},
+  {id:'c5',nome:'Casale del Lago',luogo:'Castel Gandolfo',lavoro:'Cancello e inferriate',previste:60,aperto:false}];
+ const R=[],r=(c,data,chi,ore,fatto,testo)=>R.push({id:uid(),c,data,ore:Object.fromEntries(chi.map(p=>[p,ore])),fatto,testo,foto:[],autore:chi[0]});
+ r('c1',t,['p1','p2','p5'],8,['Posa','Sigillatura'],'Montate le 4 finestre del primo piano.');
+ r('c4',g[0],['p6','p7'],5,['Regolazione','Pulizia'],'Serranda provata, tutto a posto.');
+ r('c1',g[0],['p1','p2'],8,['Smontaggio','Posa'],'Tolti i vecchi infissi del primo piano, posate 2 finestre.');
+ r('c2',g[0],['p3','p4','p5'],8,['Falsi telai'],'Finito il terzo piano.');
+ r('c1',g[1],['p1','p2'],7,['Falsi telai'],''); r('c2',g[1],['p3','p4'],8,['Falsi telai','Trasporto'],'Portati i telai del terzo piano.'); r('c4',g[1],['p6','p7'],8,['Posa'],'Vetrina montata.');
+ r('c2',g[2],['p3','p4','p5'],8,['Smontaggio'],''); r('c1',g[2],['p1','p2'],8,['Smontaggio'],'Piano terra liberato.'); r('c4',g[2],['p6','p7'],8,['Smontaggio','Trasporto'],'');
+ r('c2',g[3],['p3','p4','p5'],8,['Posa'],'Secondo piano finito.'); r('c3',g[3],['p6','p7'],8,['Opere in ferro','Posa'],'Struttura della pergola in piedi.'); r('c1',g[3],['p1','p2'],6,['Rilievo misure','Trasporto'],'');
+ r('c2',g[4],['p3','p4'],8,['Posa'],''); r('c3',g[4],['p6','p7'],8,['Opere in ferro'],''); r('c2',g[5],['p3','p4','p1'],8,['Posa','Sigillatura'],'Primo piano finito.');
+ r('c3',g[5],['p6','p7','p2'],8,['Trasporto','Opere in ferro'],''); r('c2',g[6],['p3','p4','p5'],8,['Falsi telai','Posa'],''); r('c3',g[6],['p6'],4,['Rilievo misure'],''); r('c5',g[7],['p6','p7'],8,['Posa'],'Cancello montato e consegnato.');
+ r('c2',g[7],['p3','p4'],8,['Smontaggio'],''); r('c5',g[8],['p6','p7','p1'],8,['Opere in ferro','Posa'],''); r('c5',g[9],['p6','p7'],8,['Opere in ferro'],'');
+ const m=(c,testo,data,p)=>({id:uid(),c,testo,data,p,fatto:null});
+ return {nato:t,toccato:false,costoOra:25,persone,cantieri,rapporti:R,manca:[m('c1','Coprifili del soggiorno',g[0],'p1'),m('c1','Maniglia rotta camera 2, da riordinare',t,'p2'),m('c2','Vetro del bagno int. 7 arrivato rigato',g[0],'p3'),m('c2','Quarto piano ancora da iniziare',g[0],'p4'),m('c3','Motore della tenda da collegare',g[3],'p6')],sessione:null};
+}
+let S; try{S=JSON.parse(localStorage.getItem(K))}catch{}
+if(!S||(!S.toccato&&S.nato!==oggi())){const s=S?.sessione;S=esempio();S.sessione=s||null}
+function salva(tocca=true){ if(tocca)S.toccato=true; try{localStorage.setItem(K,JSON.stringify(S));return true}catch{return false} }
+const P=id=>S.persone.find(p=>p.id===id)||{nome:id==='tit'?'Titolare':'?'}, C=id=>S.cantieri.find(c=>c.id===id);
+const tit=()=>S.sessione==='tit', io=()=>S.sessione;
+const oreR=r=>Object.values(r.ore).reduce((a,b)=>a+b,0);
+const rap=(f)=>S.rapporti.filter(f).sort((a,b)=>b.data.localeCompare(a.data));
+const manca=c=>S.manca.filter(m=>m.c===c&&!m.fatto);
+const nomi=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
+const vai=h=>{location.hash=h}, giraT=()=>{disegna();scrollTo(0,0)};
+let toastT; function toast(t){$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.role='status';d.textContent=t;document.body.append(d);clearTimeout(toastT);toastT=setTimeout(()=>d.remove(),2600)}
+/* ---- pezzi comuni */
+const persOre=r=>{const v=Object.entries(r.ore),u=new Set(v.map(x=>x[1])); return u.size===1?`${e(nomi(v.map(x=>P(x[0]).nome)))}, ${num(v[0][1])} ore ${v.length>1?'ciascuno':''}`:e(nomi(v.map(x=>`${P(x[0]).nome} ${num(x[1])} h`)))};
+const rapH=(r,titolo)=>`<div class="rap"><div class="capo"><span>${titolo}</span><span>${num(oreR(r))} h</span></div><p class="pic">${persOre(r)}</p>${r.fatto.length?`<p><b style="font-weight:620">${e(r.fatto.join(', '))}</b></p>`:''}${r.testo?`<p>${e(r.testo)}</p>`:''}${r.foto.length?`<div class="foto">${r.foto.map(f=>`<img src="${f}" alt="Foto del cantiere"/>`).join('')}</div>`:''}${tit()||(r.autore===io()&&r.data>=piu(oggi(),-1))?`<button class="testo-b" data-a="modifica" data-id="${r.id}">Modifica</button>`:''}</div>`;
+const spuntaH=(m,on,a)=>`<button class="spunta" role="checkbox" aria-checked="${on}" data-a="${a}" data-id="${m.id}"><i>${ic('ok')}</i><span class="cresci"><span class="t">${e(m.testo)}</span><span class="stato">${e(P(m.p).nome)}, ${giornoN(m.data).toLowerCase()}</span></span></button>`;
+/* ---- schermate */
+let pinV='', chi=null, F=null, G=oggi(), per='mese', conf=null;
+const V={
+ ingresso(){ return `<div class="ingresso"><img src="/logo.png" alt="Sunser"/><h1>Cantieri</h1><p style="margin:10px 0 24px">Scegli come provarlo. Puoi cambiare vista quando vuoi, dall’alto.</p>
+  <button class="b si" data-a="chi" data-id="p1">Entro come dipendente</button><div style="height:10px"></div><button class="b scuro" data-a="chi" data-id="tit">Entro come titolare</button>
+  <p class="pic" style="margin-top:24px">Nell’app vera questa scelta non c’è: ognuno apre il suo invito e trova solo la sua vista.</p></div>` },
+ pin(){ return `<div class="ingresso"><h1>Ciao${chi&&chi!=='tit'&&P(chi).nome!=='?'?' '+e(P(chi).nome.split(' ')[0]):''}, scegli il tuo PIN</h1><p class="pic" style="margin-top:9px">Prova con 4 numeri qualsiasi: qui non vengono salvati.</p><div class="pin" aria-label="${pinV.length} cifre su 4">${[0,1,2,3].map(i=>`<i class="${i<pinV.length?'on':''}"></i>`).join('')}</div>
+  <div class="tasti">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="cifra" data-id="${n}">${n}</button>`).join('')}<span></span><button data-a="cifra" data-id="0">0</button><button data-a="cancella" aria-label="Cancella" style="font-size:17px">Canc.</button></div></div>` },
+ casa(){ const t=oggi(), L=S.cantieri.filter(c=>c.aperto);
+  return `<div class="testa"><div><h1>In che cantiere hai lavorato?</h1><p class="pic" style="margin-top:6px">${e(P(io()).nome)}, ${da(t).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p></div></div>
+  <div class="lista">${L.map(c=>{const r=rap(r=>r.c===c.id&&r.data===t), n=manca(c.id).length; return `<button class="voce" data-a="apri" data-id="${c.id}"><span><b>${e(c.nome)}</b>${e(c.luogo)}${r.length?`<span class="stato ok">Oggi già registrato da ${e(nomi(r.map(x=>P(x.autore).nome)))}</span>`:''}${n?`<span class="stato manca">${n===1?'1 cosa':n+' cose'} da finire</span>`:''}</span>${ic('giu')}</button>`}).join('')||'<p class="rap">Nessun cantiere aperto. Li apre il titolare.</p>'}</div>${homeH()}` },
+ cantiere(id){ const c=C(id); if(!c) return V[tit()?'cantieri':'casa'](); const m=manca(id), R=rap(r=>r.c===id), t=oggi();
+  const h=R.reduce((a,r)=>a+oreR(r),0), pp={}; R.forEach(r=>Object.entries(r.ore).forEach(([p,o])=>pp[p]=(pp[p]||0)+o));
+  return `<button class="indietro" data-a="indietro">${ic('ind')}Indietro</button><h1>${e(c.nome)}</h1><p style="margin:6px 0 4px">${e(c.lavoro)}</p>
+  <a class="testo-b" style="display:inline-flex;gap:6px;align-items:center" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.luogo)}">${ic('mappa')}${e(c.luogo)}</a>
+  ${tit()?`${c.finito&&c.aperto?`<div class="avviso" style="margin-top:12px"><b>${e(P(c.finito.da).nome)}</b> lo ha segnalato come finito (${breve(c.finito.data)}).</div>`:''}<div class="lista" style="margin-top:12px"><div class="rap"><div class="capo"><span>${num(h)} ore${c.previste?` su ${num(c.previste)} previste`:''}</span><span>${eur(h*S.costoOra)}</span></div>${barra(h,c.previste)}${vetri(id)}</div><div class="rap pic">${Object.entries(pp).sort((a,b)=>b[1]-a[1]).map(([p,o])=>`${e(P(p).nome)} ${num(o)} h`).join(', ')||'Nessuna ora registrata'}</div></div>`:''}
+  <h2 class="sec">Da finire</h2>${m.length?`<div class="lista">${m.map(x=>spuntaH(x,false,'fattoSubito')).join('')}</div>`:'<p class="pic">Niente in sospeso.</p>'}
+  ${tit()?`<div class="fila" style="margin-top:14px">${c.aperto?`<button class="b si" style="flex-basis:100%" data-a="registra" data-id="${id}">Registra una giornata</button>`:''}<button class="b" data-a="modCantiere" data-id="${id}">Modifica cantiere</button><button class="b" data-a="chiudi" data-id="${id}">${c.aperto?'Chiudi cantiere':'Riapri cantiere'}</button></div>`:''}
+  <h2 class="sec">Giornate registrate</h2>${R.length?`<div class="lista">${R.slice(0,tit()?60:6).map(r=>rapH(r,giornoN(r.data))).join('')}</div>`:'<p class="pic">Ancora nessuna.</p>'}
+  ${c.aperto&&!tit()?`<div class="fisso"><div><button class="b si" data-a="registra" data-id="${id}">Registra una giornata</button></div></div>`:''}` },
+ registra(cid,rid){ const c=C(cid); if(!c) return V.casa(); if(!F||F.c!==cid||F.rid!==(rid||null)) nuovoF(cid,rid); const t=oggi(), sel=Object.keys(F.ore);
+  const L=S.persone.filter(p=>p.stato!=='bloccato'||F.ore[p.id]!=null), al=S.manca.filter(m=>m.c===cid&&(!m.fatto||(rid&&m.fatto.r===rid)));
+  return `<button class="indietro" data-a="indietro">${ic('ind')}Annulla</button><h1>${e(c.nome)}</h1>
+  <h2 class="sec">Quando</h2><div class="chips">${[t,piu(t,-1)].map((d,i)=>`<button class="chip" data-a="data" data-id="${d}" aria-pressed="${F.data===d}">${i?'Ieri':'Oggi'}</button>`).join('')}<label class="chip" style="position:relative" ${F.data<piu(t,-1)?'aria-pressed="true"':''}>${F.data<piu(t,-1)?breve(F.data):'Altro giorno'}<input type="date" id="altra" aria-label="Altro giorno" max="${t}" value="${F.data}" style="position:absolute;inset:0;opacity:0;width:100%"/></label></div>
+  <h2 class="sec">Chi c’era</h2><div class="chips">${L.map(p=>{const g=S.rapporti.filter(r=>r.data===F.data&&r.id!==F.rid&&r.ore[p.id]).reduce((a,r)=>a+r.ore[p.id],0);return `<button class="chip" data-a="persona" data-id="${p.id}" aria-pressed="${F.ore[p.id]!=null}">${e(p.nome)}${g?`<small>già ${num(g)} h</small>`:''}</button>`}).join('')}</div>
+  <h2 class="sec">Quante ore${sel.length>1&&!F.div?' a testa':''}</h2>${F.div?`<div style="display:grid;gap:8px">${sel.map(p=>`<div class="ore mini"><span>${e(P(p).nome)}</span><button data-a="ore" data-id="${p}" data-d="-0.5" aria-label="Meno">−</button><output>${num(F.ore[p])} h</output><button data-a="ore" data-id="${p}" data-d="0.5" aria-label="Più">+</button></div>`).join('')}</div>`:`<div class="ore"><button data-a="ore" data-d="-0.5" aria-label="Mezz’ora in meno">−</button><output>${num(F.h)} ore</output><button data-a="ore" data-d="0.5" aria-label="Mezz’ora in più">+</button></div>`}
+  ${sel.length>1?`<button class="testo-b" data-a="diverse">${F.div?'Stesse ore per tutti':'Non tutti hanno fatto le stesse ore'}</button>`:''}
+  <h2 class="sec">Cosa avete fatto</h2><div class="chips">${LAV.map(l=>`<button class="chip" data-a="lavoro" data-id="${l}" aria-pressed="${F.fatto.includes(l)}">${l}</button>`).join('')}</div>
+  <textarea class="campo" style="margin-top:12px" data-f="testo" aria-label="Cosa avete fatto, in breve" placeholder="In breve, se serve">${e(F.testo)}</textarea>
+  <h2 class="sec">Cosa manca</h2>${al.length?`<p class="pic" style="margin-bottom:8px">Spunta quello che avete finito.</p><div class="lista" style="margin-bottom:12px">${al.map(m=>spuntaH(m,F.chiusi.includes(m.id),'spunta')).join('')}</div>`:''}
+  ${F.nuovi.map((x,i)=>`<input class="campo" style="margin-bottom:8px" data-f="nuovi" data-i="${i}" value="${e(x)}" aria-label="Cosa manca" placeholder="${i?'Un’altra cosa':'Es. manca una maniglia'}"/>`).join('')}<button class="testo-b" data-a="altro">Aggiungi un’altra cosa</button>
+  <h2 class="sec">Foto</h2><div class="foto">${F.foto.map((f,i)=>`<div><img src="${f}" alt="Foto ${i+1}"/><button data-a="viaFoto" data-id="${i}" aria-label="Togli foto">×</button></div>`).join('')}</div>${F.foto.length<3?`<label class="b" style="margin-top:12px;position:relative">${ic('foto')}Aggiungi foto<input type="file" id="foto" accept="image/*" multiple aria-label="Aggiungi foto" style="position:absolute;inset:0;opacity:0"/></label>`:''}
+  <div class="lista" style="margin-top:28px"><button class="spunta" role="checkbox" aria-checked="${F.finito}" data-a="finito"><i>${ic('ok')}</i><span class="cresci"><b style="font-weight:650">Il cantiere è finito</b><span class="stato">Lo segnala al titolare, che decide se chiuderlo.</span></span></button></div>
+  ${rid?`<button class="b no" style="margin-top:14px" data-a="elimina">${conf===rid?'Tocca di nuovo per eliminare':'Elimina questa giornata'}</button>`:''}
+  <p class="err" id="err" role="alert"></p><div class="fisso"><div><button class="b si" data-a="invia">${rid?'Salva le modifiche':'Registra la giornata'}</button></div></div>` },
+ /* titolare */
+ oggi(){ const R=rap(r=>r.data===G), ids=[...new Set(R.map(r=>r.c))], pres=new Set(R.flatMap(r=>Object.keys(r.ore))), att=S.persone.filter(p=>p.stato==='attivo'), no=att.filter(p=>!pres.has(p.id)), fin=S.cantieri.filter(c=>c.aperto&&c.finito);
+  return `<div class="giorno"><button data-a="g" data-id="-1" aria-label="Giorno prima">${ic('ind')}</button><h1 style="text-align:center">${giornoN(G)}</h1><button data-a="g" data-id="1" aria-label="Giorno dopo" ${G>=oggi()?'disabled':''}>${ic('giu')}</button></div>
+  <div class="numeri"><div><b>${ids.length}</b>${ids.length===1?'cantiere':'cantieri'}</div><div><b>${pres.size}</b>${pres.size===1?'persona':'persone'}</div><div><b>${num(R.reduce((a,r)=>a+oreR(r),0))}</b>ore</div></div>
+  ${G===oggi()?fin.map(c=>`<div class="avviso"><b>${e(c.nome)}</b> è finito secondo ${e(P(c.finito.da).nome)}<button class="b" data-a="apri" data-id="${c.id}">Controlla il cantiere</button></div>`).join(''):''}
+  ${ids.length?`<div class="lista">${ids.flatMap(c=>R.filter(r=>r.c===c).map(r=>rapH(r,`<button data-a="apri" data-id="${c}" style="font-weight:700;font-size:18px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--riga)">${e(C(c).nome)}</button>`))).join('')}</div>`:'<p class="rap lista">Nessuna giornata registrata.</p>'}
+  ${no.length?`<h2 class="sec">Non risultano in nessun cantiere</h2><p>${e(nomi(no.map(p=>p.nome)))}</p>`:''}
+  ${G===oggi()?`<h2 class="sec">Da finire</h2><div class="lista">${S.cantieri.filter(c=>c.aperto&&manca(c.id).length).map(c=>`<button class="voce" data-a="apri" data-id="${c.id}"><span><b>${e(c.nome)}</b>${manca(c.id).map(m=>`<span class="stato">${e(m.testo)}</span>`).join('')}</span>${ic('giu')}</button>`).join('')||'<p class="rap">Niente in sospeso.</p>'}</div>`:''}` },
+ cantieri(){ const riga=c=>{const h=rap(r=>r.c===c.id).reduce((a,r)=>a+oreR(r),0),n=manca(c.id).length;return `<div class="lista"><button class="voce" style="display:block" data-a="apri" data-id="${c.id}"><b>${e(c.nome)}</b><span>${e(c.luogo)}</span>${barra(h,c.previste)}<span class="stato">${num(h)} ore${c.previste?` su ${num(c.previste)} previste`:''}</span>${n?`<span class="stato manca">${n===1?'1 cosa':n+' cose'} da finire</span>`:''}${c.aperto?vetri(c.id):''}</button></div>`}, A=S.cantieri.filter(c=>c.aperto),Z=S.cantieri.filter(c=>!c.aperto);
+  return `<div class="testa"><h1>Cantieri</h1><button class="b si corto" data-a="modCantiere">${ic('piu')}Nuovo</button></div><div class="due" style="display:grid;gap:12px">${A.map(riga).join('')||'<p>Nessun cantiere aperto.</p>'}</div>${Z.length?`<h2 class="sec">Chiusi</h2><div class="due" style="display:grid;gap:12px">${Z.map(riga).join('')}</div>`:''}` },
+ costi(){ const m=oggi().slice(0,7), mp=piu(m+'-01',-1).slice(0,7), ok=r=>per==='tutto'||r.data.startsWith(per==='mese'?m:mp);
+  const L=S.cantieri.map(c=>({c,h:S.rapporti.filter(r=>r.c===c.id&&ok(r)).reduce((a,r)=>a+oreR(r),0)})).filter(x=>x.h).sort((a,b)=>b.h-a.h), T=L.reduce((a,x)=>a+x.h,0);
+  return `<h1 style="margin-bottom:16px">Ore e costi</h1><div class="chips" style="margin-bottom:16px">${[['mese','Questo mese'],['prima','Mese scorso'],['tutto','Da sempre']].map(([k,n])=>`<button class="chip" data-a="per" data-id="${k}" aria-pressed="${per===k}">${n}</button>`).join('')}</div>
+  <div class="lista"><table><thead><tr><th>Cantiere</th><th>Ore</th><th>Manodopera</th></tr></thead><tbody>${L.map(x=>`<tr><td>${e(x.c.nome)}</td><td>${num(x.h)}</td><td>${eur(x.h*S.costoOra)}</td></tr>`).join('')||'<tr><td colspan="3">Nessuna ora in questo periodo.</td></tr>'}</tbody>${L.length?`<tfoot><tr><td>Totale</td><td>${num(T)}</td><td>${eur(T*S.costoOra)}</td></tr></tfoot>`:''}</table></div>
+  <label class="et" for="costo">Costo medio di un’ora di lavoro (€)</label><input class="campo" id="costo" style="max-width:170px" inputmode="decimal" value="${num(S.costoOra,2)}"/><p class="pic" style="margin-top:7px">25 € è un valore di esempio. I dipendenti non vedono questa pagina.</p>
+  <button class="b" style="margin-top:20px" data-a="csv">Scarica per Excel</button>` },
+ persone(){ return `<div class="testa"><h1>Persone</h1><button class="b si corto" data-a="nuovaP">${ic('piu')}Aggiungi</button></div><div class="lista">${S.persone.map(p=>`<div class="voce"><span><b>${e(p.nome)}</b><span class="stato ${p.stato==='attivo'?'ok':p.stato==='invitato'?'manca':''}">${{attivo:'Attivo',invitato:'Invito da aprire',bloccato:'Bloccato'}[p.stato]}</span></span>${p.stato==='invitato'?`<button class="b corto" data-a="invito" data-id="${p.id}">Invito</button>`:`<button class="b corto ${p.stato==='attivo'?'no':''}" data-a="blocca" data-id="${p.id}">${p.stato==='attivo'?'Blocca':'Sblocca'}</button>`}</div>`).join('')}</div><p class="pic" style="margin-top:14px">Chi è bloccato non entra più, ma le sue ore restano.</p>` }
+};
+const barra=(h,p)=>p?`<div class="barra ${h>p?'oltre':''}"><i style="width:${Math.min(100,h/p*100)}%"></i></div>`:'';
+function vetri(id){ const D=[]; for(let d=oggi();D.length<10;d=piu(d,-1)){const w=da(d).getDay(); if((w&&w!==6)||d===oggi()||S.rapporti.some(r=>r.c===id&&r.data===d)) D.unshift(d)} const n=D.map(d=>new Set(S.rapporti.filter(r=>r.c===id&&r.data===d).flatMap(r=>Object.keys(r.ore))).size);
+ return `<div class="vetri" role="img" aria-label="Persone presenti negli ultimi 10 giorni: ${n.join(', ')}">${n.map(x=>`<span><i style="height:${Math.min(100,x*25)}%"></i></span>`).join('')}</div><div class="vetriL" aria-hidden="true"><span>${breve(D[0])}</span><span>persone al giorno</span><span>oggi</span></div>` }
+function homeH(){ if(S.noHome||matchMedia('(display-mode:standalone)').matches||navigator.standalone) return ''; const ios=/iPhone|iPad/.test(navigator.userAgent), an=/Android/.test(navigator.userAgent); if(!ios&&!an) return '';
+ return `<h2 class="sec">Mettila tra le tue app</h2><p>${ios?'In Safari tocca Condividi, poi «Aggiungi alla schermata Home».':'In Chrome apri il menu con i tre puntini, poi «Aggiungi a schermata Home».'}</p><button class="testo-b" data-a="noHome">Ho capito</button>` }
+function nuovoF(cid,rid){ const r=rid&&S.rapporti.find(x=>x.id===rid); if(r){const v=Object.values(r.ore);F={c:cid,rid,data:r.data,ore:{...r.ore},h:v[0]||8,div:new Set(v).size>1,fatto:[...r.fatto],testo:r.testo,chiusi:S.manca.filter(m=>m.fatto?.r===rid).map(m=>m.id),nuovi:[''],foto:[...r.foto],finito:C(cid).finito?.r===rid};return}
+ let b;try{b=JSON.parse(localStorage.getItem(K+'-bozza'))}catch{} if(b&&b.c===cid&&!b.rid&&b.chi===io()&&b.scritta===oggi()){F=b;return}
+ F={c:cid,rid:null,chi:io(),scritta:oggi(),data:oggi(),ore:tit()?{}:{[io()]:8},h:8,div:false,fatto:[],testo:'',chiusi:[],nuovi:[''],foto:[],finito:false} }
+const bozza=()=>{ if(F&&!F.rid) try{localStorage.setItem(K+'-bozza',JSON.stringify({...F,foto:[]}))}catch{} };
+/* ---- disegno */
+function disegna(){ const h=location.hash.slice(2).split('/'), m=$('#m'), n=$('#n'); let v, tab='';
+ if(h[0]==='invito'&&h[1]){chi=h[1];S.sessione=null;v=V.pin()} else if(!S.sessione) v=chi?V.pin():V.ingresso();
+ else if(h[0]==='c'){v=V.cantiere(h[1]);tab='cantieri'} else if(h[0]==='r') v=V.registra(h[1],h[2]);
+ else if(tit()){tab=['cantieri','costi','persone'].includes(h[0])?h[0]:'oggi';v=V[tab]()} else v=V.casa();
+ if(h[0]!=='r') F=null; m.innerHTML=v; document.body.classList.toggle('tit',tit());
+ n.hidden=!tit()||!!m.querySelector('.fisso'); n.style.display=n.hidden?'none':''; if(!n.hidden) n.innerHTML=[['oggi','oggi','Oggi'],['cantieri','casa','Cantieri'],['costi','euro','Costi'],['persone','gente','Persone']].map(([k,i,t])=>`<button data-a="tab" data-id="${k}" class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''}>${ic(i)}${t}</button>`).join('');
+}
+function foglio(h){ $('#f').innerHTML=h?`<div class="foglio" data-a="chiudiF"><div role="dialog" aria-modal="true">${h}</div></div>`:''; $('#f input')?.focus() }
+function invitoF(p){ const u=location.origin+location.pathname+'#/invito/'+p.id, q=qrcode(0,'M'); q.addData(u); q.make(); foglio(`<h1>Invito per ${e(p.nome)}</h1><p style="margin-top:8px">Fagli inquadrare il codice, oppure mandagli il link.</p><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="fila"><button class="b si" data-a="manda" data-id="${p.id}">Manda il link</button><button class="b" data-a="chiudiF2">Fatto</button></div><p class="pic" style="margin-top:14px">Nell’app vera l’invito vale una volta sola.</p>`) }
+function invia(){ const E=t=>{$('#err').textContent=t;$('#err').scrollIntoView({block:'center'})}, ids=Object.keys(F.ore); if(!ids.length) return E('Scegli chi c’era.'); if(!F.fatto.length&&!F.testo.trim()) return E('Indica cosa avete fatto: basta toccare una voce.');
+ const ore=Object.fromEntries(ids.map(p=>[p,F.div?F.ore[p]:F.h])), id=F.rid||uid(), prima=JSON.stringify({r:S.rapporti,m:S.manca,c:S.cantieri}), vecchio=S.rapporti.find(r=>r.id===F.rid);
+ const r={id,c:F.c,data:F.data,ore,fatto:F.fatto,testo:F.testo.trim(),foto:F.foto,autore:vecchio?vecchio.autore:io()}; if(vecchio) Object.assign(vecchio,r); else S.rapporti.push(r);
+ S.manca.forEach(m=>{ if(m.c!==F.c) return; if(F.chiusi.includes(m.id)){m.fatto||={p:io(),data:F.data,r:id}} else if(m.fatto?.r===id) m.fatto=null });
+ F.nuovi.map(x=>x.trim()).filter(Boolean).forEach(x=>S.manca.push({id:uid(),c:F.c,testo:x,data:F.data,p:io(),fatto:null}));
+ const c=C(F.c); if(F.finito) c.finito={da:io(),data:F.data,r:id}; else if(c.finito?.r===id) delete c.finito;
+ if(!salva()){const o=JSON.parse(prima);S.rapporti=o.r;S.manca=o.m;S.cantieri=o.c;return E('Le foto occupano troppo spazio nel prototipo: togline una.')}
+ const cid=F.c, mod=F.rid; F=null; localStorage.removeItem(K+'-bozza'); toast(mod?'Modifiche salvate':'Giornata registrata'); location.replace('#/c/'+cid); }
+function modCantiere(id){ const c=id?C(id):{nome:'',luogo:'',lavoro:'',previste:''}; foglio(`<form id="fc" data-id="${id||''}"><h1>${id?'Modifica cantiere':'Nuovo cantiere'}</h1><label class="et" for="cn">Nome</label><input class="campo" id="cn" name="nome" required maxlength="60" value="${e(c.nome)}"/><label class="et" for="cl">Indirizzo o comune</label><input class="campo" id="cl" name="luogo" required maxlength="90" value="${e(c.luogo)}"/><label class="et" for="cw">Lavoro da fare</label><input class="campo" id="cw" name="lavoro" maxlength="120" value="${e(c.lavoro)}"/><label class="et" for="cp">Ore previste, se le sai</label><input class="campo" id="cp" name="previste" type="number" inputmode="numeric" min="0" max="9999" value="${c.previste||''}"/><div class="fila" style="margin-top:22px"><button class="b si">${id?'Salva':'Apri cantiere'}</button><button type="button" class="b" data-a="chiudiF2">Annulla</button></div></form>`) }
+const A={
+ cambia(){ S.sessione=null;chi=null;pinV='';salva(false); if(location.hash&&location.hash!=='#/') vai('#/'); else giraT() },
+ chi(id){chi=id;pinV='';giraT()}, cancella(){pinV=pinV.slice(0,-1);disegna()},
+ cifra(n){ pinV+=n; if(pinV.length<4) return disegna(); pinV=''; if(chi!=='tit'){let p=S.persone.find(p=>p.id===chi); if(!p){p={id:chi,nome:'Nuovo collega',stato:'attivo'};S.persone.push(p)} if(p.stato==='invitato') p.stato='attivo'} S.sessione=chi;chi=null;G=oggi();salva(false); if(location.hash.length>2) location.replace('#/'); else giraT() },
+ apri(id){vai('#/c/'+id)}, indietro(){history.length>1?history.back():vai('#/')}, registra(id){vai('#/r/'+id)}, tab(id){vai('#/'+(id==='oggi'?'':id))},
+ modifica(id){const r=S.rapporti.find(r=>r.id===id);vai('#/r/'+r.c+'/'+id)},
+ fattoSubito(id){const m=S.manca.find(m=>m.id===id);m.fatto={p:io(),data:oggi()};salva();disegna();toast('Segnato come fatto')},
+ data(d){F.data=d;bozza();disegna()}, persona(id){F.ore[id]!=null?delete F.ore[id]:F.ore[id]=F.h;bozza();disegna()},
+ ore(id,b){const d=+b.dataset.d,k=x=>Math.max(.5,Math.min(14,x+d)); if(id) F.ore[id]=k(F.ore[id]); else {F.h=k(F.h);for(const p in F.ore)F.ore[p]=F.h} bozza();disegna()},
+ diverse(){F.div=!F.div;if(!F.div)for(const p in F.ore)F.ore[p]=F.h;disegna()}, lavoro(l){F.fatto=F.fatto.includes(l)?F.fatto.filter(x=>x!==l):[...F.fatto,l];bozza();disegna()},
+ spunta(id){F.chiusi=F.chiusi.includes(id)?F.chiusi.filter(x=>x!==id):[...F.chiusi,id];bozza();disegna()}, finito(){F.finito=!F.finito;disegna()},
+ altro(){F.nuovi.push('');disegna();[...document.querySelectorAll('[data-f=nuovi]')].at(-1).focus()}, viaFoto(i){F.foto.splice(i,1);disegna()}, invia,
+ elimina(){ if(conf!==F.rid){conf=F.rid;return disegna()} const id=F.rid,c=F.c; S.rapporti=S.rapporti.filter(r=>r.id!==id);S.manca.forEach(m=>{if(m.fatto?.r===id)m.fatto=null});if(C(c).finito?.r===id)delete C(c).finito;conf=null;F=null;salva();toast('Giornata eliminata');location.replace('#/c/'+c) },
+ g(n){G=piu(G,+n);disegna()}, per(k){per=k;disegna()}, modCantiere, chiudiF2(){foglio('')},
+ chiudi(id){const c=C(id);c.aperto=!c.aperto;delete c.finito;salva();disegna();toast(c.aperto?'Cantiere riaperto':'Cantiere chiuso')},
+ nuovaP(){foglio(`<form id="fp"><h1>Aggiungi una persona</h1><label class="et" for="pn">Nome</label><input class="campo" id="pn" name="nome" required maxlength="40" autocomplete="off"/><div class="fila" style="margin-top:20px"><button class="b si">Crea invito</button><button type="button" class="b" data-a="chiudiF2">Annulla</button></div></form>`)},
+ invito(id){invitoF(P(id))}, blocca(id){const p=P(id);p.stato=p.stato==='attivo'?'bloccato':'attivo';salva();disegna()},
+ async manda(id){const u=location.origin+location.pathname+'#/invito/'+id; try{ if(navigator.share) await navigator.share({title:'Sunser Cantieri',url:u}); else {await navigator.clipboard.writeText(u);toast('Link copiato')} }catch{} },
+ noHome(){S.noHome=1;salva(false);disegna()},
+ csv(){const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"', L=[['Data','Cantiere','Persona','Ore','Costo','Lavori','Note'].join(';')]; rap(()=>true).forEach(r=>Object.entries(r.ore).forEach(([p,o])=>L.push([r.data.split('-').reverse().join('/'),q(C(r.c).nome),q(P(p).nome),String(o).replace('.',','),(o*S.costoOra).toFixed(2).replace('.',','),q(r.fatto.join(', ')),q(r.testo)].join(';')))); const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'}));a.download='ore-cantieri.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+};
+document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-a]'); if(!b) return; if(b.dataset.a==='chiudiF'){ if(ev.target===b) foglio(''); return } A[b.dataset.a]?.(b.dataset.id,b) });
+document.addEventListener('input',ev=>{ const t=ev.target; if(t.dataset.f==='testo'){F.testo=t.value;bozza()} else if(t.dataset.f==='nuovi'){F.nuovi[t.dataset.i]=t.value;bozza()} });
+document.addEventListener('change',async ev=>{ const t=ev.target;
+ if(t.id==='altra'&&t.value&&t.value<=oggi()){F.data=t.value;bozza();disegna()}
+ if(t.id==='costo'){const n=parseFloat(t.value.replace(',','.')); if(n>=0&&n<1000){S.costoOra=n;salva()} disegna()}
+ if(t.id==='foto'){ for(const f of [...t.files].slice(0,3-F.foto.length)) try{ const b=await createImageBitmap(f),k=Math.min(1,900/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);F.foto.push(c.toDataURL('image/jpeg',.7)) }catch{toast('Questa foto non si apre')} disegna() } });
+document.addEventListener('submit',ev=>{ ev.preventDefault(); const d=Object.fromEntries(new FormData(ev.target)); for(const k in d)d[k]=d[k].trim(); if(!d.nome) return;
+ if(ev.target.id==='fp'){const p={id:'n'+uid(),nome:d.nome,stato:'invitato'};S.persone.push(p);salva();disegna();invitoF(p)}
+ if(ev.target.id==='fc'){d.previste=+d.previste||0;const id=ev.target.dataset.id; if(id)Object.assign(C(id),d);else S.cantieri.unshift({id:'n'+uid(),aperto:true,...d});salva();foglio('');disegna();toast(id?'Cantiere aggiornato':'Cantiere aperto')} });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') foglio(''); if(chi&&!S.sessione&&/^\d$/.test(ev.key)) A.cifra(ev.key) });
+addEventListener('hashchange',()=>{foglio('');conf=null;giraT()}); addEventListener('resize',()=>{ if(tit()&&!F) disegna() });
+disegna();
+</script>
+</body>
+</html>
