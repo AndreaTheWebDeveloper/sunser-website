@@ -1,6 +1,8 @@
 // Worker di sunser.it.
 // Serve i file statici della cartella sito/ e un solo indirizzo dinamico:
 // POST /api/evento  → registra nei log di Cloudflare un evento anonimo del gioco
+// POST /api/modulo  → registra nei log di Cloudflare che è stato inviato il modulo preventivi (solo esito,
+//                      tipo di lavoro scelto dall'elenco e pagina; nessun dato personale)
 // GET  /api/pvgis    → produzione fotovoltaica stimata (PVGIS, Commissione Europea) per 1 kWp, per il simulatore
 // GET  /api/geocode  → indirizzo → coordinate (OpenStreetMap Nominatim), per il simulatore
 // (partita iniziata, ondata raggiunta, vittoria, fine partita, clic sul preventivo).
@@ -17,11 +19,25 @@ export default {
       if (evento) console.log(JSON.stringify({ gioco: evento, ondata }));
       return new Response(null, { status: 204 });
     }
+    if (url.pathname === '/api/modulo') {
+      if (request.method !== 'POST') return new Response('Non è una pagina del sito.', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });
+      let d = {};
+      try { d = JSON.parse((await request.text()).slice(0, 500)); } catch (e) {}
+      const esito = d.esito === 'errore' ? 'errore' : 'inviato';
+      const tipo = TIPI_LAVORO.includes(d.tipo) ? d.tipo : (d.tipo ? 'Altro' : 'Non indicato');
+      const pagina = PAGINE.includes(d.pagina) ? d.pagina : 'altra';
+      console.log(JSON.stringify({ modulo: esito, tipo, pagina }));
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === '/api/pvgis') return pvgis(url, request);
     if (url.pathname === '/api/geocode') return geocode(url, request);
     return env.ASSETS.fetch(request);
   }
 };
+
+// Solo valori da questi elenchi finiscono nei log: niente testo libero scritto dal visitatore.
+const TIPI_LAVORO = ['Finestre e portefinestre', "Porte d'ingresso e blindate", 'Porte interne', 'Scorrevoli e grandi vetrate', 'Inferriate e lavori in ferro', 'Cancelli, portoni e scale in ferro', 'Tapparelle, persiane e zanzariere', 'Tende da sole e tende per interni', 'Pergole, serre bioclimatiche e vetrate panoramiche', 'Lamiere pressopiegate (anche conto terzi)', 'Matrimoni ed eventi su misura', 'Arredi su misura', 'Fotovoltaico', 'Assistenza e riparazioni', 'Altro'];
+const PAGINE = ['/', '/serramenti', '/ferro-vetro', '/tende-pergole-vetrate', '/energia-pulita', '/lavori', '/infissi-alluminio-schueco-roma', '/assistenza-schueco-roma'];
 
 const J = (o, st = 200, extra = {}) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex', ...extra } });
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
